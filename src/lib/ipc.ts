@@ -38,8 +38,8 @@ export const api = {
   stopDiscovery: () => invoke<void>("stop_discovery"),
 
   getViewerState: () => invoke<ConnectionState>("get_viewer_state"),
-  connect: (address: string, pin: string) =>
-    invoke<ViewerInfo>("connect_to_host", { address, pin }),
+  connect: (addresses: string[], pin: string) =>
+    invoke<ViewerInfo>("connect_to_host", { addresses, pin }),
   disconnect: () => invoke<void>("disconnect_viewer"),
   sendInput: (event: InputEvent) => invoke<void>("viewer_send_input", { event }),
 };

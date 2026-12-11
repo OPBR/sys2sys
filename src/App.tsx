@@ -213,10 +213,10 @@ export default function App() {
     setSettings((current) => (current ? { ...current, quality } : current));
   };
 
-  const connect = async (address: string, pin: string) => {
+  const connect = async (addresses: string[], pin: string) => {
     setConnection({ phase: "connecting" });
     try {
-      const info = await api.connect(address, pin);
+      const info = await api.connect(addresses, pin);
       setViewer(info);
       setVideoInfo(null);
       setLatency(null);

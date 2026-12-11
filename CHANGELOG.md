@@ -4,6 +4,11 @@ All notable changes to Sys2Sys are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Fixed
+
+- Only usable LAN IPv4 addresses are advertised and shown; virtual adapters (WSL, Hyper-V, VPN) and stale addresses on disconnected NICs are excluded.
+- The viewer tries every address advertised by a discovered host instead of a single arbitrary one.
+
 ## [0.1.1] — 2026-12-11
 
 ### Fixed

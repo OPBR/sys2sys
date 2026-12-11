@@ -211,7 +211,7 @@ impl Drop for ConnectingGuard<'_> {
 pub async fn connect_to_host(
     app: AppHandle,
     state: State<'_, AppState>,
-    address: String,
+    addresses: Vec<String>,
     pin: String,
 ) -> Result<ViewerInfo, String> {
     let pin = pin.trim().to_string();
@@ -231,7 +231,7 @@ pub async fn connect_to_host(
     let settings = state.settings.read().clone();
     let handle = viewer::connect(
         app.clone(),
-        &address,
+        &addresses,
         &pin,
         settings.device_name,
         settings.device_id,

@@ -30,7 +30,7 @@ interface Props {
   viewer: ViewerInfo | null;
   latency: number | null;
   videoInfo: VideoInfoPayload | null;
-  onConnect: (address: string, pin: string) => Promise<void>;
+  onConnect: (addresses: string[], pin: string) => Promise<void>;
   onDisconnect: () => void;
   onRefreshDiscovery: () => void;
   onNotice: (level: "info" | "warning" | "error", message: string) => void;
@@ -93,7 +93,11 @@ export function ViewerPanel({
       onNotice("warning", "请输入被控端显示的 6 位 PIN");
       return;
     }
-    await onConnect(`${selected.host}:${selected.port}`, pin);
+    const addresses =
+      selected.addresses.length > 0
+        ? selected.addresses.map((address) => `${address}:${selected.port}`)
+        : [`${selected.host}:${selected.port}`];
+    await onConnect(addresses, pin);
   };
 
   const submitManual = async () => {
@@ -106,7 +110,7 @@ export function ViewerPanel({
       onNotice("warning", "请输入 6 位 PIN");
       return;
     }
-    await onConnect(address, manualPin);
+    await onConnect([address], manualPin);
   };
 
   return (

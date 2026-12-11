@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::collections::HashMap;
+use std::net::Ipv4Addr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -100,11 +101,22 @@ fn device_from_service(info: &ServiceInfo, own_device_id: &str) -> Option<Discov
         return None;
     }
 
-    let addresses: Vec<String> = info
+    // A host may advertise several addresses (LAN, VPN, virtual adapters).
+    // Keep them all, but let the viewer try the most useful ones first.
+    let mut addresses: Vec<String> = info
         .get_addresses_v4()
         .into_iter()
         .map(|address| address.to_string())
         .collect();
+    addresses.sort_by_key(|address| {
+        let parsed = address.parse::<Ipv4Addr>().ok();
+        let rank = match parsed {
+            Some(ip) if ip.is_private() => 0u8,
+            Some(ip) if ip.is_loopback() || ip.is_link_local() => 2,
+            _ => 1,
+        };
+        (rank, parsed.map(u32::from).unwrap_or(u32::MAX))
+    });
     let host = addresses.first()?.clone();
 
     let name = info

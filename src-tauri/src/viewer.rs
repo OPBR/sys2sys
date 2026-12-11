@@ -89,17 +89,37 @@ impl ViewerHandle {
 
 pub async fn connect(
     app: AppHandle,
-    address: &str,
+    addresses: &[String],
     pin: &str,
     device_name: String,
     device_id: String,
 ) -> Result<ViewerHandle> {
-    let address = normalize_address(address)?;
+    let mut candidates: Vec<String> = Vec::new();
+    for address in addresses {
+        let normalized = normalize_address(address)?;
+        if !candidates.contains(&normalized) {
+            candidates.push(normalized);
+        }
+    }
+    if candidates.is_empty() {
+        bail!("请输入被控端地址");
+    }
 
-    let mut stream = tokio::time::timeout(Duration::from_secs(6), TcpStream::connect(&address))
-        .await
-        .map_err(|_| anyhow!("连接 {address} 超时"))?
-        .map_err(|err| anyhow!("无法连接 {address}：{err}"))?;
+    let mut stream = None;
+    let mut last_error = None;
+    for candidate in &candidates {
+        match tokio::time::timeout(Duration::from_secs(4), TcpStream::connect(candidate)).await {
+            Ok(Ok(connected)) => {
+                stream = Some((connected, candidate.clone()));
+                break;
+            }
+            Ok(Err(err)) => last_error = Some(anyhow!("无法连接 {candidate}：{err}")),
+            Err(_) => last_error = Some(anyhow!("连接 {candidate} 超时")),
+        }
+    }
+
+    let (mut stream, address) =
+        stream.ok_or_else(|| last_error.unwrap_or_else(|| anyhow!("无法连接被控端")))?;
     stream.set_nodelay(true).ok();
 
     let hello = read_plain(&mut stream, 8).await?;
