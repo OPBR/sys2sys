@@ -4,6 +4,7 @@
   "private": true,
   "description": "LAN remote control between Windows and macOS",
   "license": "MIT OR Apache-2.0",
+  "author": "Sys2Sys contributors",
   "type": "module",
   "scripts": {
     "dev": "vite",
