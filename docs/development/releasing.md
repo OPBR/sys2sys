@@ -19,6 +19,31 @@ cargo clippy --all-targets -- -D warnings
 cargo test --lib
 ```
 
+## 自动发布（GitHub Actions）
+
+推送 `v*` tag 会触发 `.github/workflows/release.yml`：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+流水线会：
+
+1. 校验 `package.json`、`Cargo.toml`、`tauri.conf.json` 与 tag 版本一致；
+2. 在 macOS 上构建 Universal `.dmg`（Apple Silicon + Intel）；
+3. 在 Windows 上构建 x64 NSIS `.exe`；
+4. 生成 `SHA256SUMS.txt`；
+5. 创建 **draft prerelease** 并上传产物。
+
+检查产物后发布：
+
+```bash
+gh release edit v0.1.0 --draft=false
+```
+
+当前构建未签名、未公证；发布说明中必须保留 Gatekeeper / SmartScreen 提示。签名与公证材料只能存放在本机 Keychain 或 CI Secret 中。
+
 ## 构建
 
 ```bash

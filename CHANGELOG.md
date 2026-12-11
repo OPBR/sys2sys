@@ -10,6 +10,9 @@ Initial public alpha.
 
 ### Added
 
+- Automated GitHub Release workflow for tagged builds (macOS Universal `.dmg`, Windows x64 `.exe`) with SHA-256 checksums.
+- Version consistency check across `package.json`, `Cargo.toml`, `tauri.conf.json`, and release tags.
+- Live VitePress documentation at <https://sys2sys.vercel.app>.
 - Bidirectional Windows ↔ macOS remote control from one application.
 - mDNS discovery (`_sys2sys._tcp.local.`) plus manual `IP:port` connections.
 - Screen capture (xcap), scaling, JPEG encoding, and Canvas rendering.
