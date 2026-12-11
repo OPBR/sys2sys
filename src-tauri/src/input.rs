@@ -16,8 +16,11 @@ use crate::capture::MonitorGeometry;
 use crate::protocol::InputEvent;
 use crate::util;
 
+#[cfg(not(target_os = "macos"))]
 const MOD_CTRL: u8 = 2;
+#[cfg(not(target_os = "macos"))]
 const MOD_ALT: u8 = 4;
+#[cfg(not(target_os = "macos"))]
 const MOD_META: u8 = 8;
 
 pub fn spawn(
@@ -208,8 +211,8 @@ fn mouse_button(index: u8) -> Option<Button> {
 
 /// Maps a DOM KeyboardEvent code to an enigo key. Printable keys fall back to
 /// the character produced by the remote keyboard layout.
-fn map_key(code: &str, key: &str, modifiers: u8) -> Option<Key> {
-    let named = match code {
+fn named_key(code: &str) -> Option<Key> {
+    match code {
         "ShiftLeft" | "ShiftRight" => Some(Key::Shift),
         "ControlLeft" | "ControlRight" => Some(Key::Control),
         "AltLeft" | "AltRight" => Some(Key::Alt),
@@ -229,9 +232,27 @@ fn map_key(code: &str, key: &str, modifiers: u8) -> Option<Key> {
         "ArrowDown" => Some(Key::DownArrow),
         "ArrowLeft" => Some(Key::LeftArrow),
         "ArrowRight" => Some(Key::RightArrow),
+        "Fn" => Some(Key::Function),
         _ => f_key(code),
-    };
-    if let Some(key) = named {
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn map_key(code: &str, _key: &str, _modifiers: u8) -> Option<Key> {
+    if let Some(key) = named_key(code) {
+        return Some(key);
+    }
+
+    // Do NOT use Key::Unicode on macOS here. enigo resolves Unicode keys via
+    // HIToolbox/TSM, which asserts that it runs on the main dispatch queue.
+    // This injector runs on a dedicated thread, so that path crashes the app
+    // with SIGTRAP. Use the virtual keycode instead.
+    macos_keycode(code).map(|keycode| Key::Other(u32::from(keycode)))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn map_key(code: &str, key: &str, modifiers: u8) -> Option<Key> {
+    if let Some(key) = named_key(code) {
         return Some(key);
     }
 
@@ -274,6 +295,84 @@ fn map_key(code: &str, key: &str, modifiers: u8) -> Option<Key> {
     None
 }
 
+/// macOS virtual keycodes (CGKeyCode) for physical keys. Using these avoids
+/// the Carbon/TSM keyboard-layout lookup entirely.
+#[cfg(target_os = "macos")]
+fn macos_keycode(code: &str) -> Option<u16> {
+    let keycode = match code {
+        "KeyA" => 0x00,
+        "KeyS" => 0x01,
+        "KeyD" => 0x02,
+        "KeyF" => 0x03,
+        "KeyH" => 0x04,
+        "KeyG" => 0x05,
+        "KeyZ" => 0x06,
+        "KeyX" => 0x07,
+        "KeyC" => 0x08,
+        "KeyV" => 0x09,
+        "KeyB" => 0x0B,
+        "KeyQ" => 0x0C,
+        "KeyW" => 0x0D,
+        "KeyE" => 0x0E,
+        "KeyR" => 0x0F,
+        "KeyY" => 0x10,
+        "KeyT" => 0x11,
+        "Digit1" => 0x12,
+        "Digit2" => 0x13,
+        "Digit3" => 0x14,
+        "Digit4" => 0x15,
+        "Digit6" => 0x16,
+        "Digit5" => 0x17,
+        "Equal" => 0x18,
+        "Digit9" => 0x19,
+        "Digit7" => 0x1A,
+        "Minus" => 0x1B,
+        "Digit8" => 0x1C,
+        "Digit0" => 0x1D,
+        "BracketRight" => 0x1E,
+        "KeyO" => 0x1F,
+        "KeyU" => 0x20,
+        "BracketLeft" => 0x21,
+        "KeyI" => 0x22,
+        "KeyP" => 0x23,
+        "KeyL" => 0x25,
+        "KeyJ" => 0x26,
+        "Quote" => 0x27,
+        "KeyK" => 0x28,
+        "Semicolon" => 0x29,
+        "Backslash" => 0x2A,
+        "Comma" => 0x2B,
+        "Slash" => 0x2C,
+        "KeyN" => 0x2D,
+        "KeyM" => 0x2E,
+        "Period" => 0x2F,
+        "Backquote" => 0x32,
+        "IntlBackslash" => 0x0A,
+        "IntlRo" => 0x5E,
+        "IntlYen" => 0x5D,
+        "NumpadDecimal" => 0x41,
+        "NumpadMultiply" => 0x43,
+        "NumpadAdd" => 0x45,
+        "NumpadDivide" => 0x4B,
+        "NumpadEnter" => 0x4C,
+        "NumpadSubtract" => 0x4E,
+        "NumpadEqual" => 0x51,
+        "Numpad0" => 0x52,
+        "Numpad1" => 0x53,
+        "Numpad2" => 0x54,
+        "Numpad3" => 0x55,
+        "Numpad4" => 0x56,
+        "Numpad5" => 0x57,
+        "Numpad6" => 0x58,
+        "Numpad7" => 0x59,
+        "Numpad8" => 0x5B,
+        "Numpad9" => 0x5C,
+        _ => return None,
+    };
+    Some(keycode)
+}
+
+#[cfg(not(target_os = "macos"))]
 fn punctuation(code: &str) -> Option<char> {
     let ch = match code {
         "Minus" => '-',
@@ -316,5 +415,25 @@ fn f_key(code: &str) -> Option<Key> {
         19 => Some(Key::F19),
         20 => Some(Key::F20),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_printable_keys_use_virtual_keycodes() {
+        assert_eq!(map_key("KeyA", "a", 0), Some(Key::Other(0x00)));
+        assert_eq!(map_key("Digit1", "1", 0), Some(Key::Other(0x12)));
+        assert_eq!(map_key("Slash", "/", 0), Some(Key::Other(0x2C)));
+        assert_eq!(map_key("ShiftLeft", "Shift", 0), Some(Key::Shift));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn printable_keys_use_unicode_off_macos() {
+        assert_eq!(map_key("KeyA", "a", 0), Some(Key::Unicode('a')));
     }
 }
