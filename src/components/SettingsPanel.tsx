@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 import type { QualitySettings, Settings, SystemInfo } from "../types";
 import { platformLabel } from "../lib/format";
 import { QualityControls } from "./QualityControls";

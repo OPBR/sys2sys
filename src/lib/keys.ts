@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 export function modifierMask(e: {
   shiftKey: boolean;
   ctrlKey: boolean;

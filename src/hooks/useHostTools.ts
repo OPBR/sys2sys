@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 import { useCallback, useEffect, useState } from "react";
 import { api, on } from "../lib/ipc";
 import type { DiscoveredDevice } from "../types";

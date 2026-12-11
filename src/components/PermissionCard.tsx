@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 import type { PermissionState } from "../types";
 import { AlertIcon, CheckIcon, RefreshIcon, ShieldIcon, SpinnerIcon, WifiIcon } from "./Icons";
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 export function osLabel(os?: string | null): string {
   switch (os) {
     case "macos":
