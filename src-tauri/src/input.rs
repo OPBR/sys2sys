@@ -232,7 +232,6 @@ fn named_key(code: &str) -> Option<Key> {
         "ArrowDown" => Some(Key::DownArrow),
         "ArrowLeft" => Some(Key::LeftArrow),
         "ArrowRight" => Some(Key::RightArrow),
-        "Fn" => Some(Key::Function),
         _ => f_key(code),
     }
 }
