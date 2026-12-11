@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+
+:root {
+  --vp-c-brand-1: #0f766e;
+  --vp-c-brand-2: #0d9488;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: #2dd4bf;
+  --vp-c-brand-2: #5eead4;
+  --vp-c-brand-3: #99f6e4;
+  --vp-c-brand-soft: rgba(45, 212, 191, 0.14);
+}
+
+.VPHero .VPImage {
+  filter: drop-shadow(0 24px 60px rgba(15, 118, 110, 0.28));
+}
+
+.VPHome .VPFeature {
+  border-color: rgba(45, 212, 191, 0.16);
+}
+
+.VPHome .VPFeature .icon {
+  background-color: rgba(45, 212, 191, 0.1);
+}
+
+.vp-doc h2 {
+  border-top-color: rgba(148, 163, 184, 0.14);
+}
+
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+
+/* Keep architecture diagrams readable without a light/dark swap. */
+.architecture-figure {
+  margin: 24px 0;
+  padding: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  background: #0b1322;
+}
+
+.architecture-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

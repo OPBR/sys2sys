@@ -1,3 +1,8 @@
 allowBuilds:
   esbuild: true
   lefthook: true
+peerDependencyRules:
+  allowedVersions:
+    react: "19"
+    react-dom: "19"
+    "@types/react": "19"

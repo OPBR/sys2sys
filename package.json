@@ -18,8 +18,13 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run fmt:check",
-    "prepare": "lefthook install"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm run secrets",
+    "prepare": "lefthook install",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "secrets": "secretlint --secretlintignore .secretlintignore \"**/*\"",
+    "docs:deploy": "pnpm dlx vercel@latest --prod"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -27,6 +32,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -34,8 +40,10 @@
     "lefthook": "^2.3.2",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "secretlint": "^14.1.0",
     "typescript": "~5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitepress": "^1.6.4"
   },
   "packageManager": "pnpm@12.15.0"
 }

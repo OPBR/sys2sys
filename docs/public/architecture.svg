@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Sys2Sys architecture</title>
+  <desc id="desc">A viewer and a host on the same LAN exchange encrypted control messages and JPEG frames over TCP, discovered through mDNS.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07101d" />
+      <stop offset="0.55" stop-color="#0a1524" />
+      <stop offset="1" stop-color="#07111f" />
+    </linearGradient>
+    <linearGradient id="viewer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2033" />
+      <stop offset="1" stop-color="#0a1727" />
+    </linearGradient>
+    <linearGradient id="host" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1e2b" />
+      <stop offset="1" stop-color="#091624" />
+    </linearGradient>
+    <linearGradient id="transport" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12263a" />
+      <stop offset="1" stop-color="#0b1929" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2dd4bf" />
+      <stop offset="1" stop-color="#38bdf8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5eead4" />
+    </marker>
+    <style>
+      .title { font: 700 32px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #f1f7ff; }
+      .subtitle { font: 400 14px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #93a7c2; }
+      .panel-title { font: 700 16px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #e8f3ff; }
+      .panel-tag { font: 600 10px 'SF Mono', 'Cascadia Code', monospace; fill: #2dd4bf; letter-spacing: 1.2px; }
+      .item { font: 500 13px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #c8d7ea; }
+      .item-small { font: 400 10.5px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #7f95b2; }
+      .mono { font: 500 11px 'SF Mono', 'Cascadia Code', monospace; fill: #8ea8c8; }
+      .transport-title { font: 600 12px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #d7fdf6; }
+      .transport-sub { font: 400 10px 'SF Mono', 'Cascadia Code', monospace; fill: #7f95b2; }
+      .foot { font: 400 11.5px 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #7f95b2; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="680" rx="24" fill="url(#bg)" />
+  <rect x="1" y="1" width="1198" height="678" rx="23" fill="none" stroke="#1b3047" />
+
+  <text x="54" y="66" class="title">Sys2Sys</text>
+  <text x="54" y="94" class="subtitle">局域网双向远程控制 · Windows ↔ macOS</text>
+
+  <g transform="translate(875 52)">
+    <rect width="270" height="34" rx="17" fill="rgba(45,212,191,0.07)" stroke="rgba(45,212,191,0.22)" />
+    <circle cx="18" cy="17" r="4" fill="#2dd4bf" />
+    <text x="32" y="21" class="mono" fill="#a7f3d0">LAN only · no cloud · E2E</text>
+  </g>
+
+  <!-- Viewer -->
+  <g filter="url(#shadow)">
+    <rect x="54" y="142" width="338" height="424" rx="20" fill="url(#viewer)" stroke="rgba(56,189,248,0.3)" />
+  </g>
+  <rect x="54" y="142" width="338" height="60" rx="20" fill="rgba(56,189,248,0.06)" />
+  <rect x="54" y="182" width="338" height="20" fill="rgba(56,189,248,0.06)" />
+  <text x="78" y="168" class="panel-title">控制端</text>
+  <text x="140" y="168" class="panel-tag">VIEWER</text>
+  <text x="78" y="187" class="item-small">本机键盘 / 鼠标 / 屏幕窗口</text>
+
+  <g>
+    <rect x="76" y="220" width="294" height="58" rx="12" fill="#0a1423" stroke="#1d3a55" />
+    <circle cx="96" cy="249" r="4" fill="#38bdf8" />
+    <text x="112" y="246" class="item">React 19 控制界面</text>
+    <text x="112" y="263" class="item-small">设备发现 · PIN 配对 · 画质设置</text>
+
+    <rect x="76" y="290" width="294" height="58" rx="12" fill="#0a1423" stroke="#1d3a55" />
+    <circle cx="96" cy="319" r="4" fill="#38bdf8" />
+    <text x="112" y="316" class="item">Canvas 远程画面</text>
+    <text x="112" y="333" class="item-small">JPEG → createImageBitmap → 绘制</text>
+
+    <rect x="76" y="360" width="294" height="58" rx="12" fill="#0a1423" stroke="#1d3a55" />
+    <circle cx="96" cy="389" r="4" fill="#38bdf8" />
+    <text x="112" y="386" class="item">输入采集</text>
+    <text x="112" y="403" class="item-small">键盘 / 鼠标 / 滚轮 → Tauri IPC</text>
+
+    <rect x="76" y="430" width="294" height="58" rx="12" fill="#0a1423" stroke="#1d3a55" />
+    <circle cx="96" cy="459" r="4" fill="#2dd4bf" />
+    <text x="112" y="456" class="item">加密传输客户端</text>
+    <text x="112" y="473" class="item-small">ChaCha20-Poly1305 · 独立 nonce</text>
+  </g>
+
+  <!-- Host -->
+  <g filter="url(#shadow)">
+    <rect x="808" y="142" width="338" height="424" rx="20" fill="url(#host)" stroke="rgba(45,212,191,0.3)" />
+  </g>
+  <rect x="808" y="142" width="338" height="60" rx="20" fill="rgba(45,212,191,0.06)" />
+  <rect x="808" y="182" width="338" height="20" fill="rgba(45,212,191,0.06)" />
+  <text x="832" y="168" class="panel-title">被控端</text>
+  <text x="894" y="168" class="panel-tag">HOST</text>
+  <text x="832" y="187" class="item-small">Tauri 2 · Rust · 本机桌面</text>
+
+  <g>
+    <rect x="830" y="220" width="294" height="58" rx="12" fill="#08131f" stroke="#1d3a55" />
+    <circle cx="850" cy="249" r="4" fill="#2dd4bf" />
+    <text x="866" y="246" class="item">会话与权限</text>
+    <text x="866" y="263" class="item-small">6 位 PIN · 单控制端 · TCC 检测</text>
+
+    <rect x="830" y="290" width="294" height="58" rx="12" fill="#08131f" stroke="#1d3a55" />
+    <circle cx="850" cy="319" r="4" fill="#2dd4bf" />
+    <text x="866" y="316" class="item">屏幕采集</text>
+    <text x="866" y="333" class="item-small">xcap → 缩放 → JPEG</text>
+
+    <rect x="830" y="360" width="294" height="58" rx="12" fill="#08131f" stroke="#1d3a55" />
+    <circle cx="850" cy="389" r="4" fill="#2dd4bf" />
+    <text x="866" y="386" class="item">输入注入</text>
+    <text x="866" y="403" class="item-small">enigo · 主修饰键跨系统映射</text>
+
+    <rect x="830" y="430" width="294" height="58" rx="12" fill="#08131f" stroke="#1d3a55" />
+    <circle cx="850" cy="459" r="4" fill="#2dd4bf" />
+    <text x="866" y="456" class="item">加密传输服务端</text>
+    <text x="866" y="473" class="item-small">握手 · 解密 · 心跳 · 丢帧策略</text>
+  </g>
+
+  <!-- Transport -->
+  <rect x="434" y="170" width="332" height="316" rx="18" fill="url(#transport)" stroke="#24425c" />
+  <text x="458" y="202" class="panel-tag" fill="#7dd3fc">TRANSPORT</text>
+  <text x="458" y="224" class="transport-title">局域网直连 · 不经过服务器</text>
+  <text x="458" y="242" class="transport-sub">mDNS _sys2sys._tcp.local.</text>
+
+  <g>
+    <rect x="458" y="260" width="284" height="48" rx="10" fill="#0a1727" stroke="#23445f" />
+    <text x="474" y="280" class="transport-title">mDNS 自动发现</text>
+    <text x="474" y="296" class="transport-sub">设备名 · 地址 · 端口 · 版本</text>
+
+    <rect x="458" y="318" width="284" height="48" rx="10" fill="#0a1727" stroke="#23445f" />
+    <text x="474" y="338" class="transport-title">TCP 45871 · 分帧</text>
+    <text x="474" y="354" class="transport-sub">u32 长度 | kind | payload</text>
+
+    <rect x="458" y="376" width="284" height="48" rx="10" fill="#0a1727" stroke="#23445f" />
+    <text x="474" y="396" class="transport-title">X25519 临时密钥 + PIN 证明</text>
+    <text x="474" y="412" class="transport-sub">HMAC-SHA256 challenge</text>
+
+    <rect x="458" y="434" width="284" height="38" rx="10" fill="rgba(45,212,191,0.07)" stroke="rgba(45,212,191,0.28)" />
+    <text x="474" y="458" class="transport-title" fill="#a7f3d0">HKDF-SHA256 → 双向会话密钥</text>
+  </g>
+
+  <!-- Connections -->
+  <path d="M 392 458 H 426" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)" fill="none" />
+  <path d="M 426 476 H 392" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)" fill="none" />
+  <path d="M 774 458 H 800" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)" fill="none" />
+  <path d="M 800 476 H 774" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)" fill="none" />
+
+  <!-- Bottom signal path -->
+  <path d="M 76 590 H 1124" stroke="#1f3a52" stroke-width="1.5" stroke-dasharray="5 7" fill="none" />
+  <g transform="translate(76 566)">
+    <rect width="250" height="40" rx="10" fill="#0a1524" stroke="#1f3a52" />
+    <text x="14" y="17" class="transport-title">加密画面帧</text>
+    <text x="14" y="32" class="transport-sub">JPEG · 默认 15 fps · 1280 px</text>
+  </g>
+  <g transform="translate(874 566)">
+    <rect width="250" height="40" rx="10" fill="#0a1524" stroke="#1f3a52" />
+    <text x="14" y="17" class="transport-title">加密输入事件</text>
+    <text x="14" y="32" class="transport-sub">鼠标 / 键盘 / 滚轮 · 低延迟</text>
+  </g>
+
+  <text x="54" y="646" class="foot">6 位一次性 PIN · 连续 5 次错误自动更换 · 所有画面与控制数据仅在本机与对端之间传输</text>
+  <text x="1084" y="646" class="foot" text-anchor="end">大屏 · 清晰 · 可审计</text>
+</svg>

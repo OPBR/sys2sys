@@ -30,3 +30,26 @@ yarn-error.log*
 
 # Generated icon source
 app-icon.png
+
+# Docs site
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+
+# Vercel CLI state
+.vercel/
+
+# Secrets and signing material (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.der
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+.tauri/

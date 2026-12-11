@@ -1,70 +1,82 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128@2x.png" width="112" alt="Sys2Sys logo" />
+
 # Sys2Sys
 
-局域网内的双向远程控制工具：**Windows 控制 macOS，macOS 控制 Windows**。
+**局域网内 Windows ↔ macOS 双向远程控制**
 
-两台设备连在同一个局域网（同一个路由器 / Wi-Fi / 交换机）时，Sys2Sys 会自动发现彼此。被控端开启共享后显示 6 位配对 PIN，控制端输入 PIN 即可看到对方屏幕并用本机的鼠标键盘操作对方。
+不用云、不用账号、不用公网。两台设备连在同一个局域网，输入 6 位 PIN，即可共享屏幕并互相控制。
 
-项目名取自目录名 `sys2sys`，技术栈为 **Tauri 2 + TypeScript + React + Vite + Rust**。
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-2dd4bf.svg)](#许可证)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0ea5e9.svg)](#快速开始)
+[![Status](https://img.shields.io/badge/status-alpha-f59e0b.svg)](#项目状态)
+[![Tauri](https://img.shields.io/badge/Tauri-2-24c8db.svg)](https://v2.tauri.app/)
 
----
+简体中文 · [English](README.en.md)
 
-## 功能
-
-- **双向控制**：Windows ↔ macOS 使用同一套程序，界面内切换“被控端 / 控制端”。
-- **局域网自动发现**：通过 mDNS（`_sys2sys._tcp.local.`）广播与发现设备，也支持手动输入 IP:端口。
-- **屏幕共享**：Rust 侧采集屏幕 → JPEG 编码 → 加密传输 → 控制端 Canvas 渲染，默认 15 fps / 1280 px，可实时调节帧率、宽度与质量。
-- **远程输入**：鼠标移动/按键/滚轮、键盘按键（含 Ctrl / Alt / Shift / Command 组合键）、特殊键与 F1–F20。跨系统时自动映射主修饰键：在 Mac 上按 Command 等价于 Windows 的 Ctrl，反之亦然。
-- **端到端加密**：X25519 临时密钥协商 + HKDF-SHA256 + ChaCha20-Poly1305，所有控制消息与画面帧均加密；PIN 用于认证握手，防止同网段中间人。
-- **PIN 保护**：每次开启共享生成新的 6 位 PIN；连续 5 次错误自动更换。
-- **macOS 权限引导**：检测辅助功能与屏幕录制授权，提供跳转系统设置与授权请求。
-- **单控制端**：同一时间只允许一台控制端连接，避免输入冲突。
-
-## 界面预览
-
-侧边栏包含“被控端 / 控制端 / 设置”三个页面：
-
-- 被控端：权限检查、共享开关、PIN 大号展示、可复制地址、已连接设备、显示器与画质设置。
-- 控制端：附近设备列表、手动连接、PIN 输入弹窗、远程画面与键盘/全屏/断开工具栏。
-- 设置：设备名称、监听端口、默认画质与安全说明。
+</div>
 
 ---
+
+> [!IMPORTANT]
+> **仅用于你拥有或获得明确授权的设备。** Sys2Sys 是远程控制软件。请勿用于隐蔽监控、未授权访问或任何违法用途。被控端必须由本机用户主动开启共享，PIN 会显示在被控端屏幕上。
+
+> [!WARNING]
+> 当前为 **0.1.0 alpha**。协议与 API 可能变化；尚未经过第三方安全审计。请先在非关键设备上验证，再用于重要工作环境。
+
+## 特性
+
+- **真正双向**：同一应用内切换「被控端 / 控制端」，Windows 控制 macOS，macOS 控制 Windows。
+- **端到端加密**：X25519 临时密钥协商 → HKDF-SHA256 → ChaCha20-Poly1305；PIN 仅用于认证握手。
+- **局域网自动发现**：mDNS 广播与浏览 `_sys2sys._tcp.local.`；也支持手动 `IP:端口`。
+- **屏幕共享**：Rust 侧采集、缩放、JPEG 编码，前端 Canvas 渲染；默认 15 fps / 1280 px，可实时调节。
+- **完整输入**：鼠标、滚轮、键盘、F1–F20；Command ↔ Ctrl 跨系统映射；失焦自动释放按键。
+- **macOS 权限引导**：辅助功能与屏幕录制检测，一键跳转系统设置。
+- **无云端、无遥测**：没有账号、没有中继服务器，画面与输入只在两台设备之间传输。
+- **可审计**：协议、密码学、采集与注入逻辑全部开源。
+
+## 架构
+
+<div align="center">
+  <img src="docs/public/architecture.svg" alt="Sys2Sys 架构图" width="100%" />
+</div>
+
+控制端通过 mDNS 发现被控端，使用 PIN 完成 X25519 握手并派生会话密钥；被控端采集屏幕、编码为 JPEG，加密发送；控制端把键鼠事件加密发回，由被控端注入本机桌面。
+
+更详细的设计：
+
+- [架构总览](docs/architecture/overview.md)
+- [传输协议](docs/architecture/protocol.md)
+- [安全模型](docs/architecture/security.md)
 
 ## 快速开始
 
 ### 环境要求
 
-- **Node.js** 20.19+ 或 22.12+（开发时使用 Node 24 验证通过）
-- **pnpm** 12+：推荐通过 Corepack 启用（`corepack enable && corepack prepare pnpm@12.15.0 --activate`）
-- **Rust** 1.77.2+（`rustup` 安装 stable 即可）
-- **macOS**：Xcode Command Line Tools（`xcode-select --install`）
-- **Windows**：MSVC Build Tools + WebView2（Windows 10/11 通常已内置 WebView2）
-- 两台设备在同一个局域网内
+| 依赖 | 要求 |
+| --- | --- |
+| Node.js | 20.19+ 或 22.12+（推荐 24） |
+| pnpm | 12+（`corepack enable`） |
+| Rust | stable，1.77.2+ |
+| macOS | 11.0+，Xcode Command Line Tools |
+| Windows | Windows 10/11，MSVC Build Tools，WebView2 |
 
-Tauri 的完整平台依赖见 <https://v2.tauri.app/start/prerequisites/>。
+Tauri 平台依赖见 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)。
 
-### 开发运行
+### 运行
 
 ```bash
+git clone <repository-url> sys2sys
+cd sys2sys
 pnpm install
 pnpm tauri:dev
 ```
 
-只构建前端、类型检查或运行工程化检查：
+如果新终端找不到 `cargo`：
 
 ```bash
-pnpm build             # tsc --noEmit + vite build
-pnpm typecheck         # 仅 TypeScript 类型检查
-pnpm lint              # oxlint
-pnpm fmt               # oxfmt 写入格式化
-pnpm check             # typecheck + lint + 格式检查
-```
-
-Rust 侧：
-
-```bash
-cd src-tauri
-cargo check
-cargo test --lib
+export PATH="$HOME/.cargo/bin:$PATH"
 ```
 
 ### 打包
@@ -73,222 +85,103 @@ cargo test --lib
 pnpm tauri:build
 ```
 
-产物位于 `src-tauri/target/release/bundle/`。Tauri 不做跨平台交叉编译，Windows 安装包需要在 Windows 上构建，macOS 包在 macOS 上构建。
+产物位于 `src-tauri/target/release/bundle/`。Tauri 不支持交叉编译，Windows 包需在 Windows 上构建。
 
-### 生成图标
+### macOS 被控端权限
 
-图标源文件由脚本生成，再交给 Tauri CLI 生成各平台尺寸：
+1. **辅助功能**：系统设置 → 隐私与安全性 → 辅助功能 → 勾选 Sys2Sys。
+2. **屏幕录制**：系统设置 → 隐私与安全性 → 屏幕录制 → 勾选 Sys2Sys。
+3. **完全退出并重新打开**应用。
+
+开发模式下权限可能归属 Terminal / iTerm；可以先构建 `.app` 再对应用授权。Windows 首次开启共享时，请在防火墙提示中允许**专用网络**。
+
+## 使用
+
+1. 在 Mac 上打开「被控端」，完成权限授权，点击「开始共享」。
+2. 记下屏幕上的 6 位 PIN 与地址。
+3. 在 Windows 上打开「控制端」，选择发现的设备（或手动输入 `IP:端口`）。
+4. 输入 PIN，连接后即可看到远端画面并操作。
+5. 工具栏可切换键盘捕获、全屏、断开；`Ctrl + Alt + Shift + Esc` 快速释放本机键盘。
+
+完整说明：[使用指南](docs/guide/usage.md) · [故障排查](docs/guide/troubleshooting.md)
+
+## 安全
+
+- 所有流量仅在本机与对端之间传输，无云端中转、无遥测。
+- 会话密钥来自每次连接新生成的 X25519 临时密钥，具备前向保密性。
+- PIN 不参与密钥派生；主机与控制端互相验证 HMAC 证明，抵御同网段中间人。
+- 每个方向独立密钥与 nonce 计数器；AEAD 校验失败立即断开。
+- 6 位 PIN、连续 5 次错误自动更换、单控制端；**不要**将端口暴露到公网。
+
+已知边界与威胁模型见[安全模型](docs/architecture/security.md)。安全问题请按[安全策略](SECURITY.md)私下报告，不要开公开 Issue。
+
+## 项目状态
+
+**Alpha**。当前版本已经可以完成局域网内的屏幕共享与键鼠控制。路线图：
+
+- WebRTC / H.264 视频通道，降低 CPU 与延迟
+- 剪贴板文本同步、文件传输、音频
+- 精确键位表与输入法支持
+- 设备身份 / TOFU 与已配对设备管理
+- 多显示器混合 DPI 适配
+- Windows CI 与签名发布流程
+
+## 开发与质量
 
 ```bash
-pnpm icon
+pnpm check        # tsc + oxlint + oxfmt + secretlint
+pnpm build        # 前端生产构建
+cd src-tauri
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --lib
 ```
 
-### 工程化工具
+工程化栈：
 
-- **pnpm**：依赖安装与脚本入口，版本由 `packageManager` 固定；`pnpm-workspace.yaml` 中的 `allowBuilds` 显式允许 esbuild / lefthook 的安装脚本。
-- **oxlint**：Rust 实现的高速 linter，配置在 `.oxlintrc.json`，启用 TypeScript、React、import、jsx-a11y、promise 等插件。
-- **oxfmt**：格式化工具，配置在 `.oxfmtrc.json`，与 EditorConfig 对齐（2 空格、LF、100 列）。
-- **lefthook**：`pre-commit` 执行 oxlint、oxfmt 与类型检查；`pre-push` 运行完整 `pnpm check`。
-- **EditorConfig / VS Code**：`.editorconfig` 与 `.vscode/` 提供统一缩进、换行与推荐扩展（Oxc、rust-analyzer、Tauri）。
-- **GitHub Actions**：`.github/workflows/ci.yml` 在 Linux 上检查前端、在 macOS 上执行 Rust fmt/clippy/test。
+- **pnpm 12** + `packageManager` 固定版本
+- **oxlint** / **oxfmt**：Rust 实现的高速 lint 与格式化
+- **lefthook**：pre-commit 与 pre-push 检查
+- **secretlint**：提交前扫描密钥与凭据
+- **VitePress**：文档站点，可部署到 Vercel
+- **GitHub Actions**：前端与 Rust 双端 CI
 
-提交前建议完整运行：
+文档站点：
 
 ```bash
-pnpm check
-cd src-tauri && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings
+pnpm docs:dev
+pnpm docs:build
+pnpm docs:deploy   # 需先执行 pnpm dlx vercel login
 ```
 
----
+部署说明见[文档部署](docs/development/deployment.md)。仓库规范、哪些文件可以提交、密钥如何存放，见[仓库规范](docs/development/repository-policy.md)。
 
-## 使用方式
-
-假设要用 **Windows 控制 Mac**：
-
-1. 两台电脑都安装并打开 Sys2Sys。
-2. 在 Mac 上进入「被控端」，按提示授予：
-   - **辅助功能**（用于注入鼠标键盘事件）
-   - **屏幕录制**（用于采集画面）
-   - 授权后**重启 Sys2Sys**。
-3. 点击「开始共享」，Mac 会显示 6 位 PIN 和本机地址（如 `192.168.1.23:45871`）。
-4. 在 Windows 上进入「控制端」，在“附近的设备”中选择 Mac；若没有自动发现，在右侧手动输入 `192.168.1.23:45871`。
-5. 输入 PIN 并连接，即可看到 Mac 屏幕并操作。
-6. 反过来用 Mac 控制 Windows 时步骤完全对称；Windows 一般不需要额外授权，首次监听端口时允许防火墙的“专用网络”访问即可。
-
-控制端工具栏：
-
-- **键盘已捕获 / 未捕获**：切换本机键盘是否发送到远端。远程输入时建议保持开启；本机快捷键 `Ctrl + Alt + Shift + Esc` 可快速释放键盘。
-- **全屏**：将远程画面全屏。
-- **断开**：结束当前会话。
-
----
-
-## 架构
+## 仓库结构
 
 ```text
-┌──────────────────────────── 控制端 (Viewer) ────────────────────────────┐
-│  React UI  ── invoke ──▶  Rust 命令  ── mpsc ──▶  TCP 加密通道          │
-│     ▲                        │                        │                 │
-│     │ Tauri event            │                        │                 │
-│  Canvas ◀── JPEG base64 ◀────┴──── 接收循环 ◀──────────┘                 │
-└─────────────────────────────────────────────────────────────────────────┘
-                                    ▲
-                          mDNS 发现 / TCP 45871
-                                    ▼
-┌──────────────────────────── 被控端 (Host) ──────────────────────────────┐
-│  监听/握手 ──▶ 解密输入事件 ──▶ enigo 注入鼠标键盘                       │
-│      │                                                                  │
-│      └──▶ 采集线程 (xcap) ──▶ 缩放 ──▶ JPEG ──▶ 加密 ──▶ 发送            │
-└─────────────────────────────────────────────────────────────────────────┘
+src/                  React + TypeScript 前端
+src-tauri/src/        Rust 会话、协议、采集、输入
+docs/                 VitePress 文档站点
+scripts/              图标生成等脚本
+.github/              CI、Issue/PR 模板、Dependabot
 ```
 
-### 网络协议
+## 贡献
 
-- 传输层：TCP，默认端口 **45871**（被占用时自动回退到随机端口，mDNS 会广播实际端口）。
-- 分帧：`u32 大端长度 | u8 类型 | payload`，类型为 JSON 控制消息或 JPEG 视频帧。
-- 握手（明文 JSON）：
-  1. 被控端发送 `server_hello`：设备信息、X25519 临时公钥、16 字节 salt、显示器列表。
-  2. 控制端生成临时密钥，发送 `auth`：自己的公钥 + `HMAC-SHA256(PIN, 握手上下文)`。
-  3. 被控端验证后回 `auth_ok`，附带主机侧证明；控制端验证主机同样知道 PIN。
-  4. 双方用 X25519 共享秘密 + HKDF-SHA256 派生 64 字节会话密钥，之后所有帧使用 ChaCha20-Poly1305 加密（每个方向独立密钥与单调递增 nonce）。
-- 心跳：控制端每 2 秒发 `ping`，主机回 `pong`，UI 显示 RTT。
-- 画面：被控端采集线程以目标帧率抓屏、缩放、JPEG 编码；发送队列满时直接丢帧，保证输入不被视频积压阻塞。
+欢迎提交 Issue 与 PR。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与[行为准则](CODE_OF_CONDUCT.md)。
 
-### 目录结构
+提交前请确认没有包含 PIN、局域网 IP、设备名、日志、证书、私钥或任何用户数据。安全漏洞请使用 GitHub 私密报告。
 
-```text
-sys2sys/
-├── src/                        # React + TypeScript 前端
-│   ├── App.tsx                 # 窗口框架、Tab、全局事件与状态
-│   ├── components/             # 被控端/控制端/权限/画质/远程画面/设置
-│   ├── hooks/useHostTools.ts   # 权限轮询、mDNS 发现
-│   ├── lib/                    # IPC 封装、帧总线、键位/格式化工具
-│   └── styles.css              # 全量 UI 样式（深色、响应式）
-├── src-tauri/
-│   ├── src/
-│   │   ├── crypto.rs           # X25519 / HKDF / ChaCha20-Poly1305
-│   │   ├── protocol.rs         # 分帧、消息与输入事件定义
-│   │   ├── host.rs             # 被控端：监听、握手、采集、输入注入
-│   │   ├── viewer.rs           # 控制端：握手、接收画面、发送输入
-│   │   ├── capture.rs          # xcap 采集 + JPEG 编码
-│   │   ├── input.rs            # enigo 键鼠注入与 DOM code 映射
-│   │   ├── discovery.rs        # mDNS 浏览与设备列表事件
-│   │   ├── permissions.rs      # macOS TCC 权限检测/跳转
-│   │   ├── settings.rs         # 持久化配置
-│   │   ├── commands.rs         # Tauri 命令
-│   │   └── state.rs            # 全局共享状态
-│   ├── tauri.conf.json
-│   └── capabilities/default.json
-├── .github/workflows/ci.yml    # 前端 + Rust CI
-├── .oxlintrc.json              # oxlint 规则
-├── .oxfmtrc.json               # oxfmt 格式配置
-├── lefthook.yml                # Git hooks
-├── pnpm-workspace.yaml         # pnpm 设置与构建脚本白名单
-├── rust-toolchain.toml         # Rust stable + clippy/rustfmt
-├── scripts/make-icon.mjs       # 纯 Node 生成 1024px 图标源文件
-└── package.json
-```
+## 许可证
 
-### 关键实现说明
+原创代码采用 **MIT OR Apache-2.0** 双许可发布：
 
-- **屏幕采集（xcap）**：每个会话启动独立采集线程；显示器切换、帧率/画质修改通过共享配置实时生效。
-- **输入注入（enigo）**：独立线程懒初始化引擎，失败时会通过 `app-notice` 提示权限问题；维护按下键集合，断开或释放键盘时统一抬起，避免远端卡键。
-- **键位映射**：前端发送 DOM `code`、`key` 与修饰键位掩码。普通字符优先使用 `key`（正确处理 Shift 符号），带 Ctrl/Alt/Command 时使用物理键基础字符（保证 `Ctrl+C` 等快捷键）。
-- **画面传输**：JPEG 经 Tauri 事件以 base64 传给前端，前端用 `createImageBitmap` 解码到 Canvas；解码忙时只保留最新一帧，不会累积延迟。
-- **视频不经过 React state**：帧总线（`src/lib/frames.ts`）使用订阅回调，避免每秒十余次整页重渲染。
+- [LICENSE-MIT](LICENSE-MIT)
+- [LICENSE-APACHE](LICENSE-APACHE)
+- [NOTICE](NOTICE)
 
----
+你可以选择其中任意一个许可证。第三方依赖保留各自许可证。
 
-## 安全模型
+## 商标与免责声明
 
-- 所有画面与控制流量只在本机与对端之间传输，**不连接任何云端服务器**。
-- 会话密钥来自双方每次连接新生成的 X25519 临时密钥，具备前向保密性。
-- PIN 不参与密钥派生，只用于认证握手（HMAC）；即使 PIN 被猜到，没有私钥也无法解密历史流量。
-- 控制端会验证主机的 HMAC 证明，防止同网段攻击者冒充被控端。
-- 连续 5 次 PIN 错误后自动更换 PIN；每次仅允许一个控制端。
-- PIN 为 6 位数字，设计目标是“人在旁边看屏幕输入”的便利性与局域网内的基本防护，不适合作为对抗强算力在线爆破的唯一屏障。请仅在可信局域网使用。
-
-已知安全边界：
-
-- 没有持久设备身份/TOFU，首次连接的信任完全依赖 PIN。
-- mDNS 广播会暴露设备名称、操作系统与版本等元数据。
-- 应用未签名/未公证时，macOS Gatekeeper 可能要求右键“打开”；正式分发应做签名与公证。
-- 被控端以当前用户权限运行，无法操作 macOS 登录窗口、Windows UAC 安全桌面等受保护界面。
-
----
-
-## 已知限制与路线图
-
-当前版本是**可用的 MVP**，以下能力尚未实现：
-
-- 视频使用 JPEG over TCP，尚未接入 WebRTC / H.264 / 硬件编码；高帧率与大分辨率下 CPU 占用较高。
-- 暂无音频传输、剪贴板同步、文件传输。
-- 键盘以物理键位为主，输入法/中日韩组合输入尚不完善；非 QWERTY 布局的符号可能需要调整。
-- 暂无多控制端、会话录制、权限分级。
-- 多显示器输入坐标在混合 DPI 环境下可能需要微调。
-
-建议的后续迭代：
-
-1. 将视频通道迁移到 WebRTC（VP8/H.264），输入保留独立低延迟 TCP/QUIC 通道。
-2. 增加剪贴板文本同步与文件拖拽传输。
-3. 使用平台键码表（macOS virtual keycode / Windows scancode）实现精确键位映射。
-4. 设备指纹 + 首次信任（TOFU）与“已配对设备”管理。
-5. 显示器级坐标映射与 Windows Per-Monitor DPI 适配。
-
----
-
-## 常见问题
-
-**控制端搜不到设备？**
-
-- 确认两台设备在同一子网，且被控端已点击“开始共享”。
-- 某些路由器/访客 Wi-Fi 会启用 AP 隔离，禁止客户端互访；改用同一交换机或关闭隔离。
-- 允许防火墙对“专用网络”的入站访问；macOS 首次监听时也可能弹出防火墙提示。
-- 直接使用“手动连接”，输入被控端界面显示的 `IP:端口`。
-
-**macOS 上画面全黑 / 只有桌面壁纸？**
-
-- 在“系统设置 → 隐私与安全性 → 屏幕录制”中勾选 Sys2Sys，然后**完全退出并重启应用**。
-- 开发模式下权限可能归属 Terminal/iTerm；也可以先 `pnpm tauri:build` 生成 .app，再对 .app 授权，身份更稳定。
-
-**鼠标键盘没有反应？**
-
-- 检查“辅助功能”授权；授权后需重启应用。
-- 在控制端确认工具栏显示“键盘已捕获”。
-- UAC 弹窗、锁屏、登录界面无法被远程控制。
-
-**连接提示“主机正忙”？**
-
-- 被控端同一时间只允许一个控制端，先在另一台设备上断开。
-
-**画面卡顿？**
-
-- 降低帧率/画面宽度/JPEG 质量；优先使用有线网络或 5 GHz Wi-Fi。
-- 视频与输入共用一条 TCP 连接，网络较差时输入可能受视频帧影响；后续会拆分通道。
-
-**端口被占用？**
-
-- 默认 45871 不可用时应用会自动选择随机端口，并在界面与 mDNS 中显示实际端口。
-
----
-
-## 配置位置
-
-- macOS：`~/Library/Application Support/sys2sys/settings.json`
-- Windows：`%APPDATA%\sys2sys\settings.json`
-
-包含设备名称、设备 ID、监听端口、默认画质与首选显示器。删除该文件即可恢复默认设置（设备 ID 会重新生成）。
-
----
-
-## 开发说明
-
-- 前端通过 `src/lib/ipc.ts` 统一封装 Tauri `invoke`，事件名集中在 `App.tsx` 与各模块中。
-- 后端命令全部注册在 `src-tauri/src/lib.rs` 的 `generate_handler!`。
-- Rust 侧新增事件时，同步在 `src/types.ts` 补充类型，避免前后端字段漂移。
-- 当前 Cargo 依赖固定为验证过的 API 版本（enigo 0.3、xcap 0.4、mdns-sd 0.12 等），升级前请先阅读对应版本的 changelog。
-- Rust 单元测试覆盖 PIN 生成、X25519 协商一致性、会话加解密与角色证明：
-
-```bash
-cd src-tauri && cargo test
-```
+Sys2Sys 与 Apple Inc.、Microsoft Corporation 无关联。macOS、Windows、Mac 等名称是其各自所有者的商标，仅用于说明兼容性。软件按“原样”提供，不附带任何担保。
