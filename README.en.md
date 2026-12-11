@@ -8,10 +8,14 @@
 
 No cloud, no accounts, no port forwarding. Put both machines on the same network, enter a six-digit PIN, and share a screen with keyboard and mouse control.
 
+[![CI](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.vercel.app)
+[![Release](https://img.shields.io/github/v/release/OPBR/sys2sys?include_prereleases&sort=semver)](https://github.com/OPBR/sys2sys/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-2dd4bf.svg)](#license)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0ea5e9.svg)](#quick-start)
 [![Status](https://img.shields.io/badge/status-alpha-f59e0b.svg)](#status)
-[![Tauri](https://img.shields.io/badge/Tauri-2-24c8db.svg)](https://v2.tauri.app/)
+
+**Docs:** <https://sys2sys.vercel.app> · **Releases:** <https://github.com/OPBR/sys2sys/releases>
 
 [简体中文](README.md) · English
 
@@ -52,10 +56,20 @@ Deep dives (Chinese):
 
 ## Quick start
 
+### Download a prebuilt package
+
+Download the latest alpha build from [GitHub Releases](https://github.com/OPBR/sys2sys/releases):
+
+- **macOS (Universal)**: `.dmg` for Apple Silicon and Intel
+- **Windows (x64)**: `.exe` installer
+- **Integrity**: verify the download against `SHA256SUMS.txt`
+
+These builds are **unsigned and not notarized**. On macOS, right-click the app and choose Open if Gatekeeper blocks it. On Windows, choose **More info → Run anyway** if SmartScreen appears.
+
 Requirements: Node.js 20.19+ / 22.12+, pnpm 12, Rust stable, and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/). macOS 11+ or Windows 10/11.
 
 ```bash
-git clone <repository-url> sys2sys
+git clone https://github.com/OPBR/sys2sys.git
 cd sys2sys
 pnpm install
 pnpm tauri:dev
@@ -108,7 +122,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test --lib
 ```
 
-Tooling: pnpm 12, oxlint, oxfmt, lefthook, secretlint, VitePress, and GitHub Actions. Run `pnpm docs:dev` to preview the documentation. `pnpm docs:build` produces the static site and `pnpm docs:deploy` deploys it after `pnpm dlx vercel login`. Vercel setup is documented in [docs/development/deployment.md](docs/development/deployment.md). Repository hygiene and secret-handling rules are in [docs/development/repository-policy.md](docs/development/repository-policy.md).
+Tooling: pnpm 12, oxlint, oxfmt, lefthook, secretlint, VitePress, and GitHub Actions. The documentation is live at **<https://sys2sys.vercel.app>**. Run `pnpm docs:dev` to preview it locally and `pnpm docs:build` for a production build. Deployment is documented in [docs/development/deployment.md](docs/development/deployment.md). Repository hygiene and secret-handling rules are in [docs/development/repository-policy.md](docs/development/repository-policy.md).
 
 ## Contributing
 

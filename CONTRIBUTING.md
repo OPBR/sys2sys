@@ -15,7 +15,7 @@ Requirements:
 - Two machines (or a VM) for end-to-end testing
 
 ```bash
-git clone <repository-url> sys2sys
+git clone https://github.com/OPBR/sys2sys.git
 cd sys2sys
 pnpm install
 pnpm tauri:dev

@@ -9,6 +9,7 @@ export default defineConfig({
   description: "局域网内 Windows ↔ macOS 双向远程控制，端到端加密，无需云端。",
   cleanUrls: true,
   lastUpdated: true,
+  sitemap: { hostname: "https://sys2sys.vercel.app" },
   head: [
     ["meta", { name: "theme-color", content: "#0f766e" }],
     ["meta", { property: "og:type", content: "website" }],
@@ -20,12 +21,19 @@ export default defineConfig({
         content: "局域网内 Windows ↔ macOS 双向远程控制，端到端加密，无需云端。",
       },
     ],
+    ["meta", { property: "og:url", content: "https://sys2sys.vercel.app" }],
+    ["meta", { property: "og:image", content: "https://sys2sys.vercel.app/logo.png" }],
     ["meta", { name: "twitter:card", content: "summary" }],
     ["link", { rel: "icon", href: "/favicon.png" }],
   ],
   themeConfig: {
     logo: "/logo.png",
     siteTitle: "Sys2Sys",
+    socialLinks: [{ icon: "github", link: "https://github.com/OPBR/sys2sys" }],
+    editLink: {
+      pattern: "https://github.com/OPBR/sys2sys/edit/main/docs/:path",
+      text: "在 GitHub 上编辑此页",
+    },
     nav: [
       { text: "指南", link: "/guide/getting-started" },
       { text: "架构", link: "/architecture/overview" },

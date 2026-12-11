@@ -16,6 +16,9 @@ hero:
     - theme: alt
       text: 架构与安全
       link: /architecture/overview
+    - theme: alt
+      text: GitHub
+      link: https://github.com/OPBR/sys2sys
 
 features:
   - icon: 🔐
@@ -45,6 +48,16 @@ Sys2Sys 是远程控制软件。请只在你拥有、或已获得设备所有者
 ## 项目状态
 
 当前版本为 **0.1.0 alpha**，已经可以在同一局域网内完成屏幕共享与键鼠控制。视频仍使用 JPEG over TCP，尚未接入 WebRTC；剪贴板同步、音频与文件传输在路线图中。生产环境使用前请阅读[安全模型](/architecture/security)。
+
+## 下载
+
+从 [GitHub Releases](https://github.com/OPBR/sys2sys/releases) 获取预构建包：
+
+- **macOS（Universal）**：`.dmg`，支持 Apple Silicon 与 Intel
+- **Windows（x64）**：`.exe` 安装包
+- 每个版本附带 `SHA256SUMS.txt`，安装前请校验
+
+当前发布为**未签名 alpha** 构建。macOS 可能需要在 Finder 中右键应用选择“打开”；Windows SmartScreen 选择“更多信息 → 仍要运行”。
 
 ## 它是如何工作的
 

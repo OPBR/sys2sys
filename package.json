@@ -3,8 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "description": "LAN remote control between Windows and macOS",
+  "homepage": "https://sys2sys.vercel.app",
+  "bugs": {
+    "url": "https://github.com/OPBR/sys2sys/issues"
+  },
   "license": "MIT OR Apache-2.0",
   "author": "Sys2Sys contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OPBR/sys2sys.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,13 +27,14 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm run secrets",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm run version:check && pnpm run secrets",
     "prepare": "node scripts/install-hooks.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "secrets": "secretlint --secretlintignore .secretlintignore \"**/*\"",
-    "docs:deploy": "pnpm dlx vercel@latest --prod"
+    "docs:deploy": "pnpm dlx vercel@latest --prod",
+    "version:check": "node scripts/check-version.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

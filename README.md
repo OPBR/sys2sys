@@ -8,10 +8,14 @@
 
 不用云、不用账号、不用公网。两台设备连在同一个局域网，输入 6 位 PIN，即可共享屏幕并互相控制。
 
+[![CI](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.vercel.app)
+[![Release](https://img.shields.io/github/v/release/OPBR/sys2sys?include_prereleases&sort=semver)](https://github.com/OPBR/sys2sys/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-2dd4bf.svg)](#许可证)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0ea5e9.svg)](#快速开始)
 [![Status](https://img.shields.io/badge/status-alpha-f59e0b.svg)](#项目状态)
-[![Tauri](https://img.shields.io/badge/Tauri-2-24c8db.svg)](https://v2.tauri.app/)
+
+**文档**：<https://sys2sys.vercel.app> · **发布**：<https://github.com/OPBR/sys2sys/releases>
 
 简体中文 · [English](README.en.md)
 
@@ -52,6 +56,16 @@
 
 ## 快速开始
 
+### 下载预构建包
+
+从 [GitHub Releases](https://github.com/OPBR/sys2sys/releases) 下载最新 alpha 构建：
+
+- **macOS（Universal）**：`.dmg`，同时支持 Apple Silicon 与 Intel
+- **Windows（x64）**：`.exe` 安装包
+- **校验**：下载 `SHA256SUMS.txt` 后核对文件哈希
+
+当前构建**未签名、未公证**。macOS 如被拦截，请右键应用选择“打开”；Windows SmartScreen 选择“更多信息 → 仍要运行”。正式使用前请先在非关键设备验证。
+
 ### 环境要求
 
 | 依赖 | 要求 |
@@ -67,7 +81,7 @@ Tauri 平台依赖见 [Tauri prerequisites](https://v2.tauri.app/start/prerequis
 ### 运行
 
 ```bash
-git clone <repository-url> sys2sys
+git clone https://github.com/OPBR/sys2sys.git
 cd sys2sys
 pnpm install
 pnpm tauri:dev
@@ -146,12 +160,13 @@ cargo test --lib
 - **VitePress**：文档站点，可部署到 Vercel
 - **GitHub Actions**：前端与 Rust 双端 CI
 
-文档站点：
+在线文档：<https://sys2sys.vercel.app>
+
+本地预览与构建：
 
 ```bash
 pnpm docs:dev
 pnpm docs:build
-pnpm docs:deploy   # 需先执行 pnpm dlx vercel login
 ```
 
 部署说明见[文档部署](docs/development/deployment.md)。仓库规范、哪些文件可以提交、密钥如何存放，见[仓库规范](docs/development/repository-policy.md)。

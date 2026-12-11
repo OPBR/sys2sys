@@ -1,6 +1,10 @@
 # 文档部署（Vercel）
 
-文档站点使用 VitePress，构建为纯静态文件。仓库根目录的 `vercel.json` 已经包含构建命令与输出目录，Vercel 导入后会自动识别。
+文档站点使用 VitePress，构建为纯静态文件。
+
+**生产站点：** <https://sys2sys.vercel.app>
+
+仓库根目录的 `vercel.json` 已包含安装、构建命令与输出目录。
 
 ## 方式一：Vercel Dashboard（推荐）
 
@@ -8,12 +12,16 @@
 2. 在 Vercel 新建项目并导入仓库。
 3. 设置：
    - **Root Directory**：仓库根目录（不要设为 `docs`，依赖与锁文件在根目录）
-   - **Framework Preset**：Other
+   - **Framework Preset**：Vite（或 Other）
    - **Install Command**：`pnpm install --frozen-lockfile`
    - **Build Command**：`pnpm run docs:build`
    - **Output Directory**：`docs/.vitepress/dist`
-   - **Node.js Version**：24.x
+   - **Node.js Version**：24+
 4. 点击 Deploy。之后的每次 push 会自动部署；PR 会生成 Preview Deployment。
+
+> **当前状态**：Vercel 项目 `sys2sys` 已上线，但尚未连接 GitHub 仓库，因此 `docs/` 的改动目前不会自动部署。请在 Vercel 项目的 **Settings → Git** 中连接 `OPBR/sys2sys`，并为 Vercel GitHub App 授予该仓库的访问权限。连接完成后，推送到 `main` 的文档改动会自动生产部署，PR 会生成 Preview Deployment。
+>
+> 如果无法使用 GitHub App，也可以使用 `VERCEL_TOKEN` 在 GitHub Actions 中部署；Token 必须放在 Actions Secret 中，绝不能提交到仓库。
 
 `vercel.json` 已经声明了 Install / Build / Output，Dashboard 中通常无需重复填写。
 
