@@ -23,22 +23,22 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["net", "io-util", "sync", "time", "macros"] }
 anyhow = "1"
-base64 = "0.22"
-rand = "0.8"
-sha2 = "0.10"
-hmac = "0.12"
-hkdf = "0.12"
-x25519-dalek = { version = "2", features = ["static_secrets"] }
-chacha20poly1305 = "0.10"
-enigo = "0.3"
-xcap = "0.4"
+base64 = "0.23"
+rand = "0.10"
+sha2 = "0.11"
+hmac = "0.13"
+hkdf = "0.13"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
+chacha20poly1305 = "0.11"
+enigo = "0.6"
+xcap = "0.9"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
-mdns-sd = "0.12"
+mdns-sd = "0.22"
 hostname = "0.4"
 local-ip-address = "0.6"
 uuid = { version = "1", features = ["v4"] }
-dirs = "5"
-parking_lot = "0.12"
+dirs = "7"
+parking_lot = "0.13"
 log = "0.4"
 
 [profile.release]
