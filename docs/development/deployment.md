@@ -19,7 +19,11 @@
    - **Node.js Version**：24+
 4. 点击 Deploy。之后的每次 push 会自动部署；PR 会生成 Preview Deployment。
 
-> **当前状态**：Vercel 项目 `sys2sys` 已上线，但尚未连接 GitHub 仓库，因此 `docs/` 的改动目前不会自动部署。请在 Vercel 项目的 **Settings → Git** 中连接 `OPBR/sys2sys`，并为 Vercel GitHub App 授予该仓库的访问权限。连接完成后，推送到 `main` 的文档改动会自动生产部署，PR 会生成 Preview Deployment。
+> **自动部署检查**：Vercel 项目 `sys2sys` 当前可能尚未连接 GitHub 仓库；未连接时 `docs/` 的改动不会自动部署。连接入口：
+>
+> <https://vercel.com/opbr1s-projects/sys2sys/settings/git>
+>
+> 选择 GitHub → 授权/安装 Vercel GitHub App 并授予 `OPBR/sys2sys` 访问权限 → 选择仓库。连接完成后，推送到 `main` 的文档改动会自动生产部署，PR 会生成 Preview Deployment。
 >
 > 如果无法使用 GitHub App，也可以使用 `VERCEL_TOKEN` 在 GitHub Actions 中部署；Token 必须放在 Actions Secret 中，绝不能提交到仓库。
 
