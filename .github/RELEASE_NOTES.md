@@ -59,3 +59,7 @@ Verify the downloaded file against `SHA256SUMS.txt` before installing.
 ### License
 
 Original code is dual-licensed under MIT OR Apache-2.0. Third-party dependencies retain their own licenses.
+
+### Changes
+
+See the [CHANGELOG](https://github.com/OPBR/sys2sys/blob/main/CHANGELOG.md).

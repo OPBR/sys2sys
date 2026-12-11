@@ -1,6 +1,6 @@
 [package]
 name = "sys2sys"
-version = "0.1.0"
+version = "0.1.1"
 description = "LAN remote control between Windows and macOS"
 authors = ["Sys2Sys contributors"]
 license = "MIT OR Apache-2.0"

@@ -2,6 +2,16 @@
 
 本页是 `CHANGELOG.md` 的中文摘要；完整版本以仓库根目录文件为准。
 
+## 0.1.1 — 2026-12-11
+
+### 修复
+
+- 修复 macOS 键盘注入导致的崩溃。enigo 的 `Key::Unicode` 会在后台线程调用 HIToolbox/TSM，触发主队列断言并终止应用；现在 macOS 改用虚拟键码 `Key::Other`。
+
+### 变更
+
+- macOS Bundle ID 改为 `xyz.opbr.sys2sys`，避免旧 ad-hoc 构建留下的 TCC 记录冲突。已有安装需要重新给新 App 授权屏幕录制与辅助功能。
+
 ## 0.1.0 — 2026-12-11
 
 首个公开 alpha 版本。

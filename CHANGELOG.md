@@ -4,6 +4,16 @@ All notable changes to Sys2Sys are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-11
+
+### Fixed
+
+- Fixed a macOS crash when injecting keyboard events. enigo resolved `Key::Unicode` through HIToolbox/TSM on a background thread, which violates a main-queue assertion and terminates the app with SIGTRAP. macOS now uses virtual keycodes (`Key::Other`) for physical keys instead.
+
+### Changed
+
+- Changed the macOS bundle identifier to `xyz.opbr.sys2sys` to avoid stale TCC entries from earlier ad-hoc builds. Existing installations must grant Screen Recording and Accessibility to the new app once.
+
 ## [0.1.0] — 2026-12-11
 
 Initial public alpha.

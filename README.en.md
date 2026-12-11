@@ -27,7 +27,7 @@ No cloud, no accounts, no port forwarding. Put both machines on the same network
 > **Use Sys2Sys only on devices you own or are explicitly authorized to control.** It is remote-control software. Do not use it for covert monitoring or unauthorized access. The host must start sharing locally, and the PIN is displayed on the host screen.
 
 > [!WARNING]
-> Sys2Sys is **0.1.0 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
+> Sys2Sys is **0.1.1 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
 
 ## Features
 
