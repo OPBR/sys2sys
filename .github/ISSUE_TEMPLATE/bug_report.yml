@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a reproducible problem with Sys2Sys
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Do not include PINs, IP addresses, device names, or screenshots containing sensitive content.**
+
+        Security vulnerabilities must be reported privately. See the Security policy instead of opening a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Sys2Sys version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options:
+        - Host (被控端)
+        - Viewer (控制端)
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start sharing on ...
+        2. Connect from ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      description: Remove PINs, IP addresses, device names, usernames, and file paths.
+      render: shell
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed PINs, IP addresses, device names, and other sensitive information.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true
+        - label: I searched existing issues for duplicates.
+          required: true

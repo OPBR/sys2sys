@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to Sys2Sys are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] — 2026-12-11
+
+Initial public alpha.
+
+### Added
+
+- Bidirectional Windows ↔ macOS remote control from one application.
+- mDNS discovery (`_sys2sys._tcp.local.`) plus manual `IP:port` connections.
+- Screen capture (xcap), scaling, JPEG encoding, and Canvas rendering.
+- Mouse, wheel, and keyboard injection (enigo) with Command ↔ Ctrl translation.
+- X25519 ephemeral key exchange, HKDF-SHA256, and ChaCha20-Poly1305 per-frame encryption.
+- Six-digit PIN pairing, automatic PIN rotation after five failures, single-viewer enforcement.
+- macOS Accessibility and Screen Recording checks with settings shortcuts.
+- Live quality controls (FPS, width, JPEG quality).
+- Dark Chinese UI with responsive layout.
+- pnpm, oxlint, oxfmt, lefthook, secretlint, VitePress docs, and CI.
+
+### Security
+
+- The PIN authenticates the handshake but is not used to derive session keys.
+- Independent per-direction keys and nonce counters; any AEAD failure terminates the session.
+- Frame-size limits, handshake timeouts, bounded video queues, and drop-oldest frame behavior.
+- Repository defaults ignore environment files, certificates, private keys, and signing material.
+
+### Known limitations
+
+- Video uses JPEG over TCP; no WebRTC or hardware encoding yet.
+- No clipboard sync, audio, file transfer, or session recording.
+- No persistent device identity or TOFU.
+- IME composition and non-QWERTY layouts need more work.
+- Windows builds are not yet part of CI and must be verified manually.
