@@ -2,7 +2,7 @@
 
 LAN-only bidirectional remote control between Windows and macOS, with end-to-end encrypted screen streaming and input control.
 
-**Documentation:** <https://sys2sys.vercel.app>
+**Documentation:** <https://sys2sys.opbr.xyz>
 
 ### Downloads
 

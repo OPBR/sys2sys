@@ -10,7 +10,7 @@
 
 - 自动 GitHub Release 流水线：tag 触发，构建 macOS Universal `.dmg` 与 Windows x64 `.exe`，生成 SHA-256 校验文件。
 - 版本一致性检查：`package.json`、`Cargo.toml`、`tauri.conf.json` 与 tag 必须一致。
-- 在线文档：<https://sys2sys.vercel.app>。
+- 在线文档：<https://sys2sys.opbr.xyz>。
 - Windows ↔ macOS 双向远程控制，同一应用内切换被控端/控制端。
 - mDNS 自动发现（`_sys2sys._tcp.local.`）与手动 IP:端口连接。
 - 屏幕采集（xcap）、缩放、JPEG 编码与 Canvas 渲染。

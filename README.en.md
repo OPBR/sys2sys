@@ -9,13 +9,13 @@
 No cloud, no accounts, no port forwarding. Put both machines on the same network, enter a six-digit PIN, and share a screen with keyboard and mouse control.
 
 [![CI](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.vercel.app)
+[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.opbr.xyz)
 [![Release](https://img.shields.io/github/v/release/OPBR/sys2sys?include_prereleases&sort=semver)](https://github.com/OPBR/sys2sys/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-2dd4bf.svg)](#license)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0ea5e9.svg)](#quick-start)
 [![Status](https://img.shields.io/badge/status-alpha-f59e0b.svg)](#status)
 
-**Docs:** <https://sys2sys.vercel.app> · **Releases:** <https://github.com/OPBR/sys2sys/releases>
+**Docs:** <https://sys2sys.opbr.xyz> · **Releases:** <https://github.com/OPBR/sys2sys/releases>
 
 [简体中文](README.md) · English
 
@@ -122,7 +122,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test --lib
 ```
 
-Tooling: pnpm 12, oxlint, oxfmt, lefthook, secretlint, VitePress, and GitHub Actions. The documentation is live at **<https://sys2sys.vercel.app>**. Run `pnpm docs:dev` to preview it locally and `pnpm docs:build` for a production build. Deployment is documented in [docs/development/deployment.md](docs/development/deployment.md). Repository hygiene and secret-handling rules are in [docs/development/repository-policy.md](docs/development/repository-policy.md).
+Tooling: pnpm 12, oxlint, oxfmt, lefthook, secretlint, VitePress, and GitHub Actions. The documentation is live at **<https://sys2sys.opbr.xyz>**. Run `pnpm docs:dev` to preview it locally and `pnpm docs:build` for a production build. Deployment is documented in [docs/development/deployment.md](docs/development/deployment.md). Repository hygiene and secret-handling rules are in [docs/development/repository-policy.md](docs/development/repository-policy.md).
 
 ## Contributing
 

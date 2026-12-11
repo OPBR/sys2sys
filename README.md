@@ -9,13 +9,13 @@
 不用云、不用账号、不用公网。两台设备连在同一个局域网，输入 6 位 PIN，即可共享屏幕并互相控制。
 
 [![CI](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OPBR/sys2sys/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.vercel.app)
+[![Docs](https://img.shields.io/badge/docs-online-2dd4bf)](https://sys2sys.opbr.xyz)
 [![Release](https://img.shields.io/github/v/release/OPBR/sys2sys?include_prereleases&sort=semver)](https://github.com/OPBR/sys2sys/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-2dd4bf.svg)](#许可证)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0ea5e9.svg)](#快速开始)
 [![Status](https://img.shields.io/badge/status-alpha-f59e0b.svg)](#项目状态)
 
-**文档**：<https://sys2sys.vercel.app> · **发布**：<https://github.com/OPBR/sys2sys/releases>
+**文档**：<https://sys2sys.opbr.xyz> · **发布**：<https://github.com/OPBR/sys2sys/releases>
 
 简体中文 · [English](README.en.md)
 
@@ -160,7 +160,7 @@ cargo test --lib
 - **VitePress**：文档站点，可部署到 Vercel
 - **GitHub Actions**：前端与 Rust 双端 CI
 
-在线文档：<https://sys2sys.vercel.app>
+在线文档：<https://sys2sys.opbr.xyz>
 
 本地预览与构建：
 

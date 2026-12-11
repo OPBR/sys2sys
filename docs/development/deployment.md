@@ -2,7 +2,7 @@
 
 文档站点使用 VitePress，构建为纯静态文件。
 
-**生产站点：** <https://sys2sys.vercel.app>
+**生产站点：** <https://sys2sys.opbr.xyz>
 
 仓库根目录的 `vercel.json` 已包含安装、构建命令与输出目录。
 
@@ -44,7 +44,11 @@ CI 中如需自动部署，使用 Vercel 提供的 Token 作为 GitHub Actions S
 
 ## 自定义域名
 
-在 Vercel 项目的 Settings → Domains 中添加域名，按提示配置 DNS。启用 HTTPS 后，建议同时在 VitePress 的 `head` 中加入正式域名的 Open Graph 元数据。
+生产域名：<https://sys2sys.opbr.xyz>
+
+- Vercel 项目已添加该域名；旧的 `sys2sys.vercel.app` 仍可访问，但公开链接统一使用自定义域名。
+- 域名 DNS 由 Cloudflare 托管。如果 `vercel domains verify sys2sys.opbr.xyz` 提示未验证，请在 Cloudflare 将 `sys2sys` 记录指向 Vercel 推荐的 CNAME `cname.vercel-dns.com`，或在 Vercel 的 Domain Connect 流程中自动应用推荐记录。
+- VitePress 的 `sitemap.hostname`、`og:url`、`og:image` 与 README 链接均使用该正式域名。
 
 ## 构建产物
 

@@ -5,7 +5,7 @@ description = "LAN remote control between Windows and macOS"
 authors = ["Sys2Sys contributors"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OPBR/sys2sys"
-homepage = "https://sys2sys.vercel.app"
+homepage = "https://sys2sys.opbr.xyz"
 edition = "2021"
 rust-version = "1.77.2"
 
