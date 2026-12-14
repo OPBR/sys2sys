@@ -478,7 +478,10 @@ async fn run_session(
         session_stop.clone(),
     );
 
-    let (out_tx, out_rx) = mpsc::channel::<Outbound>(8);
+    // Keep at most two encoded frames queued. A deeper queue hides network
+    // backpressure but adds hundreds of milliseconds of latency; dropping
+    // older video frames is the right trade-off for interactive control.
+    let (out_tx, out_rx) = mpsc::channel::<Outbound>(2);
     let (read_half, write_half) = stream.into_split();
 
     {

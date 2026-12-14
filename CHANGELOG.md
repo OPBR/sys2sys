@@ -2,17 +2,22 @@
 
 All notable changes to Sys2Sys are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.3] — 2026-12-14
 
 ### Fixed
 
-- Only usable LAN IPv4 addresses are advertised and shown; virtual adapters (WSL, Hyper-V, VPN) and stale addresses on disconnected NICs are excluded.
-- The viewer tries every address advertised by a discovered host instead of a single arbitrary one.
+- Fullscreen now also hides the remote toolbar and hint, leaving only the remote canvas; a floating exit button remains in the top-right corner.
+
+### Changed
+
+- The host video queue now holds at most two frames instead of eight, so network backpressure drops stale frames instead of adding hundreds of milliseconds of latency.
 
 ## [0.1.2] — 2026-12-14
 
 ### Fixed
 
+- Only usable LAN IPv4 addresses are advertised and shown; virtual adapters (WSL, Hyper-V, VPN) and stale addresses on disconnected NICs are excluded.
+- The viewer tries every address advertised by a discovered host instead of a single arbitrary one.
 - Fixed random mid-session disconnects. Both peers polled `read_secure` with a 1-second timeout and restarted the read on timeout; `read_exact` is not cancellation-safe, so a timeout in the middle of a large video frame discarded the bytes already consumed and desynchronized the encrypted framing. Reads now use a terminal 15-second liveness timeout, so a frame is never cancelled halfway through.
 - Added 10-second write timeouts so a stalled peer cannot wedge a session forever.
 - Added automatic reconnection (up to 5 attempts, 2 seconds apart) after transient drops such as a sleeping host or a Wi-Fi blip. PIN, protocol, and identity errors are not retried.

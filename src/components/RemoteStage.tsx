@@ -466,6 +466,17 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
         <div className="remote-hint">
           点击画面开始控制 · {keyboard ? "键盘输入将发送到远端" : "键盘仅在本机生效"}
         </div>
+        {fullscreen && (
+          <button
+            type="button"
+            className="remote-exit-fullscreen"
+            onClick={() => void toggleFullscreen()}
+            title="退出全屏"
+          >
+            <MinimizeIcon size={15} />
+            退出全屏
+          </button>
+        )}
       </div>
     </div>
   );

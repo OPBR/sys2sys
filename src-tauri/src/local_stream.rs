@@ -37,6 +37,7 @@ impl LocalStream {
                     let Ok(websocket) = tokio_tungstenite::accept_async(stream).await else {
                         return;
                     };
+                    log::info!("local video stream client connected");
                     let (mut sink, mut source) = websocket.split();
 
                     loop {
@@ -59,6 +60,7 @@ impl LocalStream {
                             }
                         }
                     }
+                    log::info!("local video stream client disconnected");
                 });
             }
         });

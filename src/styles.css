@@ -1954,11 +1954,15 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Remote stage fullscreen: Tauri window fullscreen plus hidden app chrome. */
 body.stage-fullscreen .sidebar,
-body.stage-fullscreen .topbar {
+body.stage-fullscreen .topbar,
+body.stage-fullscreen .remote-toolbar,
+body.stage-fullscreen .remote-hint {
   display: none;
 }
 
-body.stage-fullscreen .main {
+body.stage-fullscreen .main,
+body.stage-fullscreen .main-scroll.has-stage,
+body.stage-fullscreen .remote-shell {
   width: 100vw;
   height: 100vh;
 }
@@ -1973,4 +1977,30 @@ body.stage-fullscreen .remote-stage {
 
 body.stage-fullscreen .remote-canvas {
   border-radius: 0;
+}
+
+.remote-exit-fullscreen {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(6, 10, 17, 0.55);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+.remote-exit-fullscreen:hover,
+.remote-exit-fullscreen:focus-visible {
+  opacity: 1;
 }
