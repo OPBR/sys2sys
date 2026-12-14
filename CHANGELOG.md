@@ -11,6 +11,7 @@ All notable changes to Sys2Sys are documented here. The format follows [Keep a C
 ### Changed
 
 - The host video queue now holds at most two frames instead of eight, so network backpressure drops stale frames instead of adding hundreds of milliseconds of latency.
+- Heartbeat replies are best-effort, so a full video queue never pauses the host's input reader.
 
 ## [0.1.2] — 2026-12-14
 

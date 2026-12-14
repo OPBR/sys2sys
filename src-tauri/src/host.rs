@@ -603,13 +603,11 @@ async fn run_session(
                             }
                         }
                         Message::Ping { nonce } => {
-                            // Control replies must not be starved by a full
-                            // video queue; wait briefly instead of dropping.
-                            let _ = tokio::time::timeout(
-                                Duration::from_millis(500),
-                                reader_out.send(Outbound::Json(Message::Pong { nonce })),
-                            )
-                            .await;
+                            // Never pause the input reader for a heartbeat. If
+                            // the video queue is full, dropping this Pong is
+                            // harmless: video traffic itself keeps the viewer's
+                            // liveness timer fresh.
+                            let _ = reader_out.try_send(Outbound::Json(Message::Pong { nonce }));
                         }
                         Message::Bye { reason } => {
                             log::info!("host received bye from viewer: {reason}");
