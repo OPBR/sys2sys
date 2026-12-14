@@ -29,11 +29,23 @@ pub fn spawn(
     receiver: Receiver<InputEvent>,
     stop: Arc<AtomicBool>,
 ) -> std::thread::JoinHandle<()> {
+    let stop_for_panic = stop.clone();
     std::thread::Builder::new()
         .name("sys2sys-input".to_string())
         .spawn(move || {
             let mut injector = Injector::new(app, geometry);
-            injector.run(receiver, stop);
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                injector.run(receiver, stop);
+            }));
+            if result.is_err() {
+                // End the session even if the cleanup itself hits the same
+                // panic, then try to release anything the remote user held.
+                stop_for_panic.store(true, Ordering::SeqCst);
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    injector.release_all();
+                }));
+                log::error!("input thread panicked; ending the session");
+            }
         })
         .expect("failed to spawn input thread")
 }

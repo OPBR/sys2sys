@@ -8,9 +8,12 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::net::TcpStream;
 use tokio::sync::{mpsc, watch};
+use tokio_tungstenite::tungstenite::Bytes;
 use uuid::Uuid;
 
 use crate::crypto::{self, HandshakeKeypair, SecureChannel};
+use crate::keepawake::AwakeGuard;
+use crate::local_stream::LocalStream;
 use crate::protocol::{self, InputEvent, Message, KIND_JSON, PROTOCOL_VERSION};
 use crate::settings::DEFAULT_PORT;
 use crate::state::AppState;
@@ -26,6 +29,7 @@ pub struct ViewerInfo {
     pub monitor_name: String,
     pub width: u32,
     pub height: u32,
+    pub stream_port: u16,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,6 +83,8 @@ pub struct ViewerHandle {
     pub info: ViewerInfo,
     pub stop_tx: watch::Sender<bool>,
     pub out_tx: mpsc::Sender<ViewerOutbound>,
+    _stream: LocalStream,
+    _awake: AwakeGuard,
 }
 
 impl ViewerHandle {
@@ -186,6 +192,12 @@ pub async fn connect(
         .find(|monitor| Some(monitor.id) == selected_monitor)
         .or_else(|| monitors.iter().find(|monitor| monitor.is_primary));
 
+    let local_stream = LocalStream::start().await?;
+    let frame_tx = local_stream.sender();
+    // Keep the viewer machine awake for the whole session; a sleeping Mac or
+    // PC silently drops the TCP connection and looks like a random disconnect.
+    let awake = AwakeGuard::acquire("a remote session is active");
+
     let info = ViewerInfo {
         host_name,
         host_os,
@@ -196,7 +208,15 @@ pub async fn connect(
             .unwrap_or_else(|| "远程显示器".to_string()),
         width: monitor.map(|monitor| monitor.width).unwrap_or(0),
         height: monitor.map(|monitor| monitor.height).unwrap_or(0),
+        stream_port: local_stream.port,
     };
+    log::info!(
+        "viewer connected to {} ({}, {}x{})",
+        info.addr,
+        info.host_name,
+        info.width,
+        info.height
+    );
 
     let (read_half, write_half) = stream.into_split();
     let (out_tx, mut out_rx) = mpsc::channel::<ViewerOutbound>(256);
@@ -205,6 +225,7 @@ pub async fn connect(
 
     {
         let mut writer_stop = stop_rx.clone();
+        let writer_stop_tx = stop_tx.clone();
         tauri::async_runtime::spawn(async move {
             let mut writer = write_half;
             let mut channel = SecureChannel::new(viewer_to_host, host_to_viewer);
@@ -213,43 +234,79 @@ pub async fn connect(
 
             loop {
                 tokio::select! {
-                    _ = writer_stop.changed() => break,
+                    _ = writer_stop.changed() => {
+                        log::info!("viewer writer stopped");
+                        break;
+                    }
                     _ = heartbeat.tick() => {
                         let ping = Message::Ping { nonce: util::now_ms() };
-                        if protocol::write_secure(&mut writer, &mut channel, &ping).await.is_err() {
-                            break;
+                        match tokio::time::timeout(
+                            Duration::from_secs(10),
+                            protocol::write_secure(&mut writer, &mut channel, &ping),
+                        )
+                        .await
+                        {
+                            Ok(Ok(())) => {}
+                            Ok(Err(err)) => {
+                                log::warn!("viewer writer ended (heartbeat): {err}");
+                                break;
+                            }
+                            Err(_) => {
+                                log::warn!("viewer writer timed out (heartbeat)");
+                                break;
+                            }
                         }
                     }
                     outbound = out_rx.recv() => {
-                        let Some(outbound) = outbound else { break };
-                        let result = match outbound {
-                            ViewerOutbound::Input(event) => {
-                                protocol::write_secure(
-                                    &mut writer,
-                                    &mut channel,
-                                    &Message::Input { event },
-                                )
-                                .await
-                            }
-                            ViewerOutbound::Json(message) => {
-                                protocol::write_secure(&mut writer, &mut channel, &message).await
-                            }
-                        };
-                        if result.is_err() {
+                        let Some(outbound) = outbound else {
+                            log::info!("viewer writer stopped: outbound queue closed");
                             break;
+                        };
+                        let result = tokio::time::timeout(Duration::from_secs(10), async {
+                            match outbound {
+                                ViewerOutbound::Input(event) => {
+                                    protocol::write_secure(
+                                        &mut writer,
+                                        &mut channel,
+                                        &Message::Input { event },
+                                    )
+                                    .await
+                                }
+                                ViewerOutbound::Json(message) => {
+                                    protocol::write_secure(&mut writer, &mut channel, &message).await
+                                }
+                            }
+                        })
+                        .await;
+
+                        match result {
+                            Ok(Ok(())) => {}
+                            Ok(Err(err)) => {
+                                log::warn!("viewer writer ended: {err}");
+                                break;
+                            }
+                            Err(_) => {
+                                log::warn!("viewer writer timed out");
+                                break;
+                            }
                         }
                     }
                 }
             }
+
+            // Wake the reader so a failed write tears down the session now
+            // instead of waiting for the 15s liveness timeout.
+            let _ = writer_stop_tx.send(true);
         });
     }
 
     {
         let reader_app = app.clone();
         let reader_id = id.clone();
-        let reader_stop = stop_rx;
+        let mut reader_stop = stop_rx;
         let reader_out = out_tx.clone();
         let reader_stop_tx = stop_tx.clone();
+        let reader_frame_tx = frame_tx.clone();
 
         tauri::async_runtime::spawn(async move {
             let mut reader = read_half;
@@ -262,25 +319,48 @@ pub async fn connect(
                     break;
                 }
 
-                match tokio::time::timeout(
-                    Duration::from_secs(1),
-                    protocol::read_secure(&mut reader, &mut channel),
-                )
-                .await
-                {
-                    Err(_) => continue,
+                // Never poll this read with a short timeout and then restart
+                // it: `read_exact` is not cancellation-safe, so a timeout in
+                // the middle of a large video frame would desynchronize the
+                // stream and drop the session. Only a terminal 15s stall
+                // (host asleep or gone) cancels the read.
+                let outcome = tokio::select! {
+                    changed = reader_stop.changed() => {
+                        let _ = changed;
+                        break;
+                    }
+                    result = tokio::time::timeout(
+                        Duration::from_secs(15),
+                        protocol::read_secure(&mut reader, &mut channel),
+                    ) => result,
+                };
+
+                match outcome {
+                    Err(_) => {
+                        log::warn!("viewer reader timed out: no data for 15s");
+                        error = Some("连接超时：15 秒未收到主机数据".to_string());
+                        break;
+                    }
                     Ok(Err(err)) => {
+                        log::warn!("viewer reader ended: {err}");
                         error = Some(err.to_string());
                         break;
                     }
                     Ok(Ok((kind, payload))) => {
                         if kind == protocol::KIND_VIDEO {
-                            sequence = sequence.wrapping_add(1);
-                            let frame = FrameEvent {
-                                seq: sequence,
-                                data: STANDARD.encode(&payload),
-                            };
-                            let _ = reader_app.emit("viewer-frame", frame);
+                            // Prefer the loopback binary WebSocket. Keep the
+                            // Tauri event path as a fallback when the webview
+                            // has not connected to the local stream yet.
+                            if reader_frame_tx.receiver_count() > 0 {
+                                let _ = reader_frame_tx.send(Bytes::from(payload));
+                            } else {
+                                sequence = sequence.wrapping_add(1);
+                                let frame = FrameEvent {
+                                    seq: sequence,
+                                    data: STANDARD.encode(&payload),
+                                };
+                                let _ = reader_app.emit("viewer-frame", frame);
+                            }
                             continue;
                         }
 
@@ -317,10 +397,12 @@ pub async fn connect(
                                 );
                             }
                             Message::Bye { reason } => {
+                                log::info!("host closed the session: {reason}");
                                 error = Some(reason);
                                 break;
                             }
                             Message::Error { message } => {
+                                log::warn!("host reported an error: {message}");
                                 error = Some(message);
                                 break;
                             }
@@ -340,6 +422,8 @@ pub async fn connect(
         info,
         stop_tx,
         out_tx,
+        _stream: local_stream,
+        _awake: awake,
     })
 }
 
@@ -374,6 +458,7 @@ fn normalize_address(input: &str) -> Result<String> {
 }
 
 fn cleanup(app: &AppHandle, id: &str, error: Option<String>) {
+    log::info!("viewer session {id} cleaned up (error: {error:?})");
     let state = app.state::<AppState>();
     let removed = {
         let mut guard = state.viewer.lock();

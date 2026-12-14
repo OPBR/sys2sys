@@ -83,6 +83,7 @@ export interface ViewerInfo {
   monitorName: string;
   width: number;
   height: number;
+  streamPort: number;
 }
 
 export interface ConnectionState {

@@ -27,14 +27,14 @@ No cloud, no accounts, no port forwarding. Put both machines on the same network
 > **Use Sys2Sys only on devices you own or are explicitly authorized to control.** It is remote-control software. Do not use it for covert monitoring or unauthorized access. The host must start sharing locally, and the PIN is displayed on the host screen.
 
 > [!WARNING]
-> Sys2Sys is **0.1.1 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
+> Sys2Sys is **0.1.2 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
 
 ## Features
 
 - **True two-way control** — switch between host and viewer in one app; Windows controls macOS and macOS controls Windows.
 - **End-to-end encryption** — X25519 ephemeral key exchange, HKDF-SHA256, ChaCha20-Poly1305. The PIN authenticates the handshake and is never used as the session key.
 - **LAN discovery** — mDNS `_sys2sys._tcp.local.` plus manual `IP:port` connections.
-- **Screen streaming** — Rust capture, scaling and JPEG encoding; Canvas rendering in React. Defaults to 15 fps / 1280 px and is adjustable live.
+- **Screen streaming** — Rust capture, scaling and JPEG encoding; Canvas rendering in React. Defaults to 15 fps / 1920 px and is adjustable live.
 - **Full input support** — mouse, wheel, keyboard, F1–F20, Command ↔ Ctrl translation, and automatic key release on focus loss.
 - **macOS permission guidance** — Accessibility and Screen Recording checks with shortcuts to System Settings.
 - **No cloud, no telemetry** — no accounts, no relay, no analytics. Screen and input data stay between the two devices.

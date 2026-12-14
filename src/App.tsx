@@ -37,6 +37,19 @@ import {
 
 type Tab = "host" | "viewer" | "settings";
 
+const RECONNECT_LIMIT = 5;
+const RECONNECT_DELAY_MS = 2000;
+
+/**
+ * Errors that mean retrying with the same PIN cannot work. Everything else
+ * (host asleep, Wi-Fi blip, connection reset, host busy with the old session)
+ * is worth a few automatic attempts.
+ */
+function isTransientDisconnect(message?: string) {
+  if (!message) return true;
+  return !/PIN|协议版本|身份校验|请输入|已经连接|正在连接/.test(message);
+}
+
 const TAB_META: Record<Tab, { title: string; subtitle: string }> = {
   host: { title: "被控端", subtitle: "让其他设备控制本机" },
   viewer: { title: "控制端", subtitle: "控制局域网内的设备" },
@@ -59,6 +72,13 @@ export default function App() {
   const [discoveryKey, setDiscoveryKey] = useState(0);
 
   const noticeTimer = useRef<number | null>(null);
+  const lastConnect = useRef<{ addresses: string[]; pin: string } | null>(null);
+  const manualDisconnect = useRef(false);
+  const wasConnected = useRef(false);
+  const retryTimer = useRef<number | null>(null);
+  const retryAttempt = useRef(0);
+  const retrying = useRef(false);
+  const connectedAt = useRef(0);
 
   const pushNotice = useCallback((level: NoticePayload["level"], message: string) => {
     setNotice({ level, message, id: Date.now() });
@@ -69,6 +89,72 @@ export default function App() {
   useEffect(
     () => () => {
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    },
+    [],
+  );
+
+  // Re-establish a session after a transient drop (host asleep, Wi-Fi blip,
+  // the host briefly still thinking the old socket is alive). This is a no-op
+  // after an intentional disconnect or a PIN/protocol error.
+  const scheduleReconnect = useCallback<() => void>(
+    function scheduleReconnect() {
+      if (!lastConnect.current || manualDisconnect.current) return;
+      if (retryTimer.current !== null || retrying.current) return;
+      if (retryAttempt.current >= RECONNECT_LIMIT) {
+        pushNotice("error", "连接已断开，自动重连失败");
+        return;
+      }
+
+      retryAttempt.current += 1;
+      const attempt = retryAttempt.current;
+      pushNotice("warning", `连接中断，正在重连（${attempt}/${RECONNECT_LIMIT}）…`);
+
+      retryTimer.current = window.setTimeout(() => {
+        retryTimer.current = null;
+        const target = lastConnect.current;
+        if (!target || manualDisconnect.current) return;
+
+        retrying.current = true;
+        setConnection({ phase: "connecting" });
+        void api
+          .connect(target.addresses, target.pin)
+          .then((info) => {
+            retrying.current = false;
+            if (manualDisconnect.current) {
+              void api.disconnect();
+              return;
+            }
+            setViewer(info);
+            setVideoInfo(null);
+            setLatency(null);
+            setConnection({ phase: "connected", info });
+            wasConnected.current = true;
+            connectedAt.current = Date.now();
+            pushNotice("info", `已重新连接到 ${info.hostName}`);
+          })
+          .catch((err) => {
+            retrying.current = false;
+            const message = errorText(err);
+            if (manualDisconnect.current || !isTransientDisconnect(message)) {
+              setConnection({ phase: "error", message });
+              pushNotice("error", `重连失败：${message}`);
+              return;
+            }
+            if (retryAttempt.current >= RECONNECT_LIMIT) {
+              setConnection({ phase: "error", message });
+              pushNotice("error", `重连失败：${message}`);
+              return;
+            }
+            scheduleReconnect();
+          });
+      }, RECONNECT_DELAY_MS);
+    },
+    [pushNotice],
+  );
+
+  useEffect(
+    () => () => {
+      if (retryTimer.current !== null) window.clearTimeout(retryTimer.current);
     },
     [],
   );
@@ -134,8 +220,26 @@ export default function App() {
             if (state.phase === "connected" && state.info) {
               setViewer(state.info);
               setLatency(null);
+              wasConnected.current = true;
+              connectedAt.current = Date.now();
+              if (retryTimer.current !== null) {
+                window.clearTimeout(retryTimer.current);
+                retryTimer.current = null;
+              }
             } else if (state.phase === "idle" || state.phase === "error") {
               setViewer(null);
+              if (state.phase === "idle") {
+                wasConnected.current = false;
+                connectedAt.current = 0;
+              } else if (wasConnected.current && !manualDisconnect.current) {
+                // A session that lasted a while resets the retry budget;
+                // connect/drop loops keep consuming it so they cannot spin
+                // forever.
+                if (connectedAt.current > 0 && Date.now() - connectedAt.current > 30_000) {
+                  retryAttempt.current = 0;
+                }
+                scheduleReconnect();
+              }
             }
           }),
           on<FramePayload>("viewer-frame", (frame) => frameBus.push(frame)),
@@ -153,7 +257,7 @@ export default function App() {
       disposed = true;
       for (const unlisten of unlisteners) unlisten();
     };
-  }, [pushNotice]);
+  }, [pushNotice, scheduleReconnect]);
 
   // Persist settings shortly after the user stops dragging a slider.
   const skipFirstPersist = useRef(true);
@@ -214,9 +318,21 @@ export default function App() {
   };
 
   const connect = async (addresses: string[], pin: string) => {
+    manualDisconnect.current = false;
+    wasConnected.current = false;
+    retryAttempt.current = 0;
+    connectedAt.current = 0;
+    if (retryTimer.current !== null) {
+      window.clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+
     setConnection({ phase: "connecting" });
     try {
       const info = await api.connect(addresses, pin);
+      lastConnect.current = { addresses, pin };
+      wasConnected.current = true;
+      connectedAt.current = Date.now();
       setViewer(info);
       setVideoInfo(null);
       setLatency(null);
@@ -228,6 +344,15 @@ export default function App() {
   };
 
   const disconnect = async () => {
+    manualDisconnect.current = true;
+    wasConnected.current = false;
+    retryAttempt.current = 0;
+    connectedAt.current = 0;
+    lastConnect.current = null;
+    if (retryTimer.current !== null) {
+      window.clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
     try {
       await api.disconnect();
     } catch {

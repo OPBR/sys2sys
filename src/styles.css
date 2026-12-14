@@ -1951,3 +1951,26 @@ input[type="range"]::-webkit-slider-thumb {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Remote stage fullscreen: Tauri window fullscreen plus hidden app chrome. */
+body.stage-fullscreen .sidebar,
+body.stage-fullscreen .topbar {
+  display: none;
+}
+
+body.stage-fullscreen .main {
+  width: 100vw;
+  height: 100vh;
+}
+
+body.stage-fullscreen .main-scroll.has-stage {
+  padding: 0;
+}
+
+body.stage-fullscreen .remote-stage {
+  padding: 0;
+}
+
+body.stage-fullscreen .remote-canvas {
+  border-radius: 0;
+}

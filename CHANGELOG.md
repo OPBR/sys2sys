@@ -9,6 +9,23 @@ All notable changes to Sys2Sys are documented here. The format follows [Keep a C
 - Only usable LAN IPv4 addresses are advertised and shown; virtual adapters (WSL, Hyper-V, VPN) and stale addresses on disconnected NICs are excluded.
 - The viewer tries every address advertised by a discovered host instead of a single arbitrary one.
 
+## [0.1.2] — 2026-12-14
+
+### Fixed
+
+- Fixed random mid-session disconnects. Both peers polled `read_secure` with a 1-second timeout and restarted the read on timeout; `read_exact` is not cancellation-safe, so a timeout in the middle of a large video frame discarded the bytes already consumed and desynchronized the encrypted framing. Reads now use a terminal 15-second liveness timeout, so a frame is never cancelled halfway through.
+- Added 10-second write timeouts so a stalled peer cannot wedge a session forever.
+- Added automatic reconnection (up to 5 attempts, 2 seconds apart) after transient drops such as a sleeping host or a Wi-Fi blip. PIN, protocol, and identity errors are not retried.
+- Prevented system/display sleep while sharing or controlling; a sleeping machine was a common cause of apparently random disconnects.
+- Release builds now use `panic = "unwind"`, so a panic in one capture or input task no longer terminates the whole application. A panicking capture/input thread ends the session cleanly, and the host releases its single-session slot even while unwinding.
+
+### Changed
+
+- Video frames are delivered over a loopback binary WebSocket instead of base64-encoded Tauri events. The Tauri event path remains as an automatic fallback if the WebSocket cannot connect.
+- Loopback video frames use reference-counted `Bytes`, avoiding a full JPEG copy per frame.
+- Raised the default capture quality to 1920 px / JPEG 75 and switched scaling to Lanczos3 for sharper text.
+- Fullscreen now uses the Tauri window fullscreen API and hides the app sidebar/topbar, so the remote screen actually fills the display.
+
 ## [0.1.1] — 2026-12-11
 
 ### Fixed

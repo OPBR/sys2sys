@@ -32,7 +32,7 @@ export function QualityControls({ quality, onChange, disabled }: Props) {
         <input
           type="range"
           min={640}
-          max={1920}
+          max={2560}
           step={160}
           value={quality.maxWidth}
           disabled={disabled}
@@ -53,7 +53,9 @@ export function QualityControls({ quality, onChange, disabled }: Props) {
           onChange={(e) => onChange({ ...quality, jpegQuality: Number(e.target.value) })}
         />
       </label>
-      <p className="field-note">局域网内建议 12–20 fps、1280 px。带宽紧张时优先降低帧率与质量。</p>
+      <p className="field-note">
+        局域网内建议 12–20 fps、1920 px。若网络卡顿，优先降低帧率与画面宽度。
+      </p>
     </div>
   );
 }

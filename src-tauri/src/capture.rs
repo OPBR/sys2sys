@@ -34,8 +34,8 @@ impl Default for CaptureConfig {
         Self {
             monitor_id: None,
             fps: 15,
-            max_width: 1280,
-            jpeg_quality: 65,
+            max_width: 1920,
+            jpeg_quality: 75,
         }
     }
 }
@@ -182,7 +182,7 @@ pub fn run_capture<F>(
 
         let source_width = image.width().max(1);
         let source_height = image.height().max(1);
-        let target_width = cfg.max_width.clamp(320, 3840).min(source_width);
+        let target_width = cfg.max_width.clamp(320, 2560).min(source_width);
 
         let (out_width, out_height) = if target_width < source_width {
             let scale = target_width as f32 / source_width as f32;
@@ -195,7 +195,7 @@ pub fn run_capture<F>(
         };
 
         let rgba = if (out_width, out_height) != (source_width, source_height) {
-            image::imageops::resize(&image, out_width, out_height, FilterType::Triangle)
+            image::imageops::resize(&image, out_width, out_height, FilterType::Lanczos3)
         } else {
             image
         };

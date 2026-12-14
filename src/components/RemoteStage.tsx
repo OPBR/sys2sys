@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { api } from "../lib/ipc";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { base64ToBytes, clamp01 } from "../lib/base64";
 import { frameBus } from "../lib/frames";
 import { modifierMask } from "../lib/keys";
@@ -47,7 +48,7 @@ function pointFromEvent(event: ReactPointerEvent<HTMLCanvasElement>) {
 export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconnect }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const pendingFrame = useRef<{ seq: number; data: string } | null>(null);
+  const pendingFrame = useRef<ArrayBuffer | null>(null);
   const decoding = useRef(false);
   const frameCounter = useRef(0);
   const lastFrameAt = useRef(0);
@@ -128,7 +129,7 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
     const ctx = canvas.getContext("2d", { alpha: false });
     if (ctx) {
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "low";
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(bitmap, 0, 0);
     }
     setResolution((prev) => {
@@ -140,10 +141,12 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
     setWaiting(false);
   }, []);
 
-  // Decode frames one at a time and always keep only the newest pending frame,
-  // so a slow decoder lags behind instead of building an unbounded queue.
+  // Binary frames arrive over a loopback WebSocket. The Tauri event path is
+  // kept as a fallback and is used automatically when no WebSocket client is
+  // connected (or if the WebSocket fails).
   useEffect(() => {
     let cancelled = false;
+    let receivedOverSocket = false;
 
     async function pump() {
       if (decoding.current || cancelled) return;
@@ -152,8 +155,7 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
       pendingFrame.current = null;
       decoding.current = true;
       try {
-        const bytes = base64ToBytes(frame.data);
-        const blob = new Blob([bytes], { type: "image/jpeg" });
+        const blob = new Blob([frame], { type: "image/jpeg" });
         const bitmap = await createImageBitmap(blob);
         if (cancelled) {
           bitmap.close();
@@ -168,17 +170,46 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
       }
     }
 
-    const unsubscribe = frameBus.subscribe((frame) => {
-      pendingFrame.current = frame;
+    const enqueue = (bytes: ArrayBuffer) => {
+      pendingFrame.current = bytes;
       frameCounter.current += 1;
       void pump();
+    };
+
+    const unsubscribe = frameBus.subscribe((frame) => {
+      const bytes = base64ToBytes(frame.data);
+      enqueue(bytes.buffer);
     });
+
+    let socket: WebSocket | null = null;
+    let fallbackTimer: number | null = null;
+    if (info.streamPort > 0) {
+      socket = new WebSocket(`ws://127.0.0.1:${info.streamPort}`);
+      socket.binaryType = "arraybuffer";
+      fallbackTimer = window.setTimeout(() => {
+        if (!cancelled && !receivedOverSocket) socket?.close();
+      }, 2500);
+      socket.onmessage = (event) => {
+        if (cancelled || !(event.data instanceof ArrayBuffer)) return;
+        receivedOverSocket = true;
+        if (fallbackTimer !== null) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        enqueue(event.data);
+      };
+      socket.onerror = () => {
+        /* Tauri event fallback remains active */
+      };
+    }
 
     return () => {
       cancelled = true;
       unsubscribe();
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      socket?.close();
     };
-  }, [drawBitmap]);
+  }, [info.streamPort, drawBitmap]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -261,9 +292,47 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
   }, [releaseEverything]);
 
   useEffect(() => {
-    const onChange = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    const win = getCurrentWindow();
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+
+    const apply = (value: boolean) => {
+      setFullscreen(value);
+      document.body.classList.toggle("stage-fullscreen", value);
+    };
+
+    void win
+      .isFullscreen()
+      .then(apply)
+      .catch(() => {});
+    void win
+      .onResized(async () => {
+        try {
+          apply(await win.isFullscreen());
+        } catch {
+          /* ignore */
+        }
+      })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlisten = fn;
+      });
+
+    const onDomFullscreen = () => apply(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onDomFullscreen);
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+      document.removeEventListener("fullscreenchange", onDomFullscreen);
+      document.body.classList.remove("stage-fullscreen");
+      void win
+        .isFullscreen()
+        .then((value) => {
+          if (value) void win.setFullscreen(false);
+        })
+        .catch(() => {});
+    };
   }, []);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -305,14 +374,22 @@ export function RemoteStage({ info, latency, videoInfo, localPlatform, onDisconn
   };
 
   const toggleFullscreen = async () => {
+    const win = getCurrentWindow();
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else {
-        await stageRef.current?.requestFullscreen();
-      }
+      const next = !(await win.isFullscreen());
+      await win.setFullscreen(next);
+      setFullscreen(next);
+      document.body.classList.toggle("stage-fullscreen", next);
     } catch {
-      /* ignore unavailable fullscreen */
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await stageRef.current?.requestFullscreen();
+        }
+      } catch {
+        /* ignore unavailable fullscreen */
+      }
     }
   };
 

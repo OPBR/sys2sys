@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -21,6 +21,7 @@ use crate::capture::{self, CaptureConfig, MonitorGeometry};
 use crate::crypto::{self, HandshakeKeypair, SecureChannel};
 use crate::discovery::SERVICE_TYPE;
 use crate::input;
+use crate::keepawake::AwakeGuard;
 use crate::protocol::{self, InputEvent, Message, RemoteMonitor, KIND_JSON, PROTOCOL_VERSION};
 use crate::settings::Settings;
 use crate::util;
@@ -87,6 +88,7 @@ pub struct HostHandle {
     ctx: HostContext,
     stop_tx: watch::Sender<bool>,
     mdns: Option<ServiceDaemon>,
+    _awake: AwakeGuard,
 }
 
 impl HostHandle {
@@ -237,7 +239,14 @@ pub async fn start(app: AppHandle, settings: Settings) -> Result<HostHandle> {
     let accept_ctx = ctx.clone();
     tauri::async_runtime::spawn(accept_loop(listener, stop_rx, accept_ctx));
 
-    let handle = HostHandle { ctx, stop_tx, mdns };
+    let handle = HostHandle {
+        ctx,
+        stop_tx,
+        mdns,
+        // The host display must stay awake or capture returns a locked/black
+        // frame, and the whole machine may suspend mid-session.
+        _awake: AwakeGuard::acquire("screen sharing is active"),
+    };
     let _ = app.emit("host-status", handle.status());
     Ok(handle)
 }
@@ -265,7 +274,6 @@ async fn accept_loop(listener: TcpListener, mut stop_rx: watch::Receiver<bool>, 
                             if let Err(err) = handle_client(stream, addr, session_ctx.clone()).await {
                                 log::info!("host session ended: {err}");
                             }
-                            session_ctx.active.store(false, Ordering::SeqCst);
                         });
                     }
                     Err(err) => {
@@ -289,21 +297,42 @@ async fn reject_busy(mut stream: TcpStream) -> Result<()> {
     .await
 }
 
+/// Releases the host's single-session slot and removes the client from the UI
+/// even if the session task panics. Without this, one panic could leave
+/// `active` set and make every later connection fail with "host busy".
+struct SessionGuard {
+    ctx: HostContext,
+    session_id: String,
+    stop: Arc<AtomicBool>,
+}
+
+impl Drop for SessionGuard {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.ctx
+            .sessions
+            .lock()
+            .retain(|flag| !Arc::ptr_eq(flag, &self.stop));
+        self.ctx
+            .clients
+            .write()
+            .retain(|client| client.id != self.session_id);
+        self.ctx.active.store(false, Ordering::SeqCst);
+        emit_status(&self.ctx);
+    }
+}
+
 async fn handle_client(stream: TcpStream, addr: SocketAddr, ctx: HostContext) -> Result<()> {
     let session_id = Uuid::new_v4().to_string();
     let session_stop = Arc::new(AtomicBool::new(false));
     ctx.sessions.lock().push(session_stop.clone());
+    let _guard = SessionGuard {
+        ctx: ctx.clone(),
+        session_id: session_id.clone(),
+        stop: session_stop.clone(),
+    };
 
-    let result = run_session(stream, addr, &ctx, &session_id, &session_stop).await;
-
-    session_stop.store(true, Ordering::SeqCst);
-    ctx.sessions
-        .lock()
-        .retain(|flag| !Arc::ptr_eq(flag, &session_stop));
-    ctx.clients.write().retain(|client| client.id != session_id);
-    emit_status(&ctx);
-
-    result
+    run_session(stream, addr, &ctx, &session_id, &session_stop).await
 }
 
 async fn run_session(
@@ -467,34 +496,42 @@ async fn run_session(
         let capture_out = out_tx.clone();
         let capture_monitor_name = ctx.monitor_name.clone();
 
+        let capture_stop_for_panic = capture_stop.clone();
         let spawned = std::thread::Builder::new()
             .name("sys2sys-capture".to_string())
             .spawn(move || {
-                let mut last_info: Option<(u32, u32, String)> = None;
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let mut last_info: Option<(u32, u32, String)> = None;
 
-                capture::run_capture(
-                    capture_config,
-                    capture_geometry,
-                    capture_stop,
-                    move |frame| {
-                        let info = (frame.width, frame.height, frame.monitor_name.clone());
-                        if last_info.as_ref() != Some(&info) {
-                            let sent = capture_out
-                                .try_send(Outbound::Json(Message::VideoInfo {
-                                    width: frame.width,
-                                    height: frame.height,
-                                    monitor_name: frame.monitor_name.clone(),
-                                }))
-                                .is_ok();
-                            if sent {
-                                last_info = Some(info);
+                    capture::run_capture(
+                        capture_config,
+                        capture_geometry,
+                        capture_stop,
+                        move |frame| {
+                            let info = (frame.width, frame.height, frame.monitor_name.clone());
+                            if last_info.as_ref() != Some(&info) {
+                                let sent = capture_out
+                                    .try_send(Outbound::Json(Message::VideoInfo {
+                                        width: frame.width,
+                                        height: frame.height,
+                                        monitor_name: frame.monitor_name.clone(),
+                                    }))
+                                    .is_ok();
+                                if sent {
+                                    last_info = Some(info);
+                                }
                             }
-                        }
 
-                        *capture_monitor_name.write() = Some(frame.monitor_name.clone());
-                        let _ = capture_out.try_send(Outbound::Video(frame.bytes));
-                    },
-                );
+                            *capture_monitor_name.write() = Some(frame.monitor_name.clone());
+                            let _ = capture_out.try_send(Outbound::Video(frame.bytes));
+                        },
+                    );
+                }));
+
+                if result.is_err() {
+                    log::error!("capture thread panicked; ending the session");
+                    capture_stop_for_panic.store(true, Ordering::SeqCst);
+                }
             });
 
         if let Err(err) = spawned {
@@ -508,24 +545,47 @@ async fn run_session(
     let reader = tauri::async_runtime::spawn(async move {
         let mut reader = read_half;
         let mut channel = SecureChannel::new(host_to_viewer, viewer_to_host);
+        let mut last_read = Instant::now();
 
         loop {
             if reader_stop.load(Ordering::SeqCst) {
                 break;
             }
 
-            match tokio::time::timeout(
-                Duration::from_secs(1),
-                protocol::read_secure(&mut reader, &mut channel),
-            )
-            .await
-            {
-                Err(_) => continue,
-                Ok(Err(err)) => {
-                    log::debug!("host reader ended: {err}");
+            // Poll the stop flag without ever cancelling a partially read
+            // frame. `read_exact` is not cancellation-safe: restarting it after
+            // a timeout loses the bytes already consumed and desynchronizes the
+            // framing, which shows up as random mid-session disconnects.
+            let read = protocol::read_secure(&mut reader, &mut channel);
+            tokio::pin!(read);
+
+            let outcome = loop {
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_millis(250)) => {
+                        if reader_stop.load(Ordering::SeqCst) {
+                            break None;
+                        }
+                        if last_read.elapsed() > Duration::from_secs(15) {
+                            log::warn!("host reader timed out: no data for 15s");
+                            break None;
+                        }
+                    }
+                    result = &mut read => break Some(result),
+                }
+            };
+
+            let Some(result) = outcome else {
+                break;
+            };
+
+            match result {
+                Err(err) => {
+                    log::info!("host reader ended: {err}");
                     break;
                 }
-                Ok(Ok((kind, payload))) => {
+                Ok((kind, payload)) => {
+                    last_read = Instant::now();
+
                     if kind != KIND_JSON {
                         continue;
                     }
@@ -540,9 +600,18 @@ async fn run_session(
                             }
                         }
                         Message::Ping { nonce } => {
-                            let _ = reader_out.try_send(Outbound::Json(Message::Pong { nonce }));
+                            // Control replies must not be starved by a full
+                            // video queue; wait briefly instead of dropping.
+                            let _ = tokio::time::timeout(
+                                Duration::from_millis(500),
+                                reader_out.send(Outbound::Json(Message::Pong { nonce })),
+                            )
+                            .await;
                         }
-                        Message::Bye { .. } => break,
+                        Message::Bye { reason } => {
+                            log::info!("host received bye from viewer: {reason}");
+                            break;
+                        }
                         _ => {}
                     }
                 }
@@ -564,21 +633,37 @@ async fn write_loop<W>(
 ) where
     W: tokio::io::AsyncWrite + Unpin,
 {
-    while let Some(outbound) = rx.recv().await {
+    loop {
+        let Some(outbound) = rx.recv().await else {
+            log::info!("host writer stopped: outbound queue closed");
+            break;
+        };
         if stop.load(Ordering::SeqCst) {
             break;
         }
 
-        let result = match outbound {
-            Outbound::Json(message) => protocol::write_secure(&mut writer, channel, &message).await,
-            Outbound::Video(jpeg) => {
-                protocol::write_secure_video(&mut writer, channel, &jpeg).await
+        let result = tokio::time::timeout(Duration::from_secs(10), async {
+            match outbound {
+                Outbound::Json(message) => {
+                    protocol::write_secure(&mut writer, channel, &message).await
+                }
+                Outbound::Video(jpeg) => {
+                    protocol::write_secure_video(&mut writer, channel, &jpeg).await
+                }
             }
-        };
+        })
+        .await;
 
-        if let Err(err) = result {
-            log::debug!("host writer ended: {err}");
-            break;
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => {
+                log::warn!("host writer ended: {err}");
+                break;
+            }
+            Err(_) => {
+                log::warn!("host writer timed out after 10s");
+                break;
+            }
         }
     }
     stop.store(true, Ordering::SeqCst);

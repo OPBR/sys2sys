@@ -6,6 +6,8 @@ mod crypto;
 mod discovery;
 mod host;
 mod input;
+mod keepawake;
+mod local_stream;
 mod permissions;
 mod protocol;
 mod settings;

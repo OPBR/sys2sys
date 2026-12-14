@@ -23,8 +23,8 @@ impl Default for QualitySettings {
     fn default() -> Self {
         Self {
             fps: 15,
-            max_width: 1280,
-            jpeg_quality: 65,
+            max_width: 1920,
+            jpeg_quality: 75,
         }
     }
 }
@@ -32,7 +32,7 @@ impl Default for QualitySettings {
 impl QualitySettings {
     pub fn normalized(mut self) -> Self {
         self.fps = self.fps.clamp(3, 30);
-        self.max_width = self.max_width.clamp(640, 1920);
+        self.max_width = self.max_width.clamp(640, 2560);
         self.jpeg_quality = self.jpeg_quality.clamp(30, 90);
         self
     }
