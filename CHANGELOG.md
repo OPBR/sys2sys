@@ -2,6 +2,12 @@
 
 All notable changes to Sys2Sys are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] — 2026-12-15
+
+### Fixed
+
+- macOS release builds are now properly ad-hoc signed as an app bundle (`APPLE_SIGNING_IDENTITY=-`). Without a signing identity, Tauri left the universal `.app` improperly signed (`Info.plist` not bound, sealed resources absent, x86_64 slice unsigned), so macOS TCC stored a code requirement that did not match the running arm64 process. Screen Recording and Accessibility could show as granted yet still fail, even after removing and re-adding the app. The bundle signature now binds Info.plist/resources and signs both universal slices, and TCC matches the app's designated requirement.
+
 ## [0.1.4] — 2026-12-15
 
 ### Added

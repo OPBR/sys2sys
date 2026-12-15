@@ -66,7 +66,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build bundles
+      - name: Build bundles (macOS, ad-hoc signed)
+        if: matrix.platform == 'macos-latest'
+        env:
+          # Without an identity Tauri leaves the bundle improperly signed:
+          # Info.plist is not bound and the x86_64 slice can be unsigned, so
+          # macOS TCC cannot match the app's Screen Recording/Accessibility
+          # grant on universal builds. "-" performs an ad-hoc bundle signature.
+          APPLE_SIGNING_IDENTITY: "-"
+        run: pnpm tauri build ${{ matrix.args }}
+
+      - name: Build bundles (Windows)
+        if: matrix.platform != 'macos-latest'
         run: pnpm tauri build ${{ matrix.args }}
 
       - uses: actions/upload-artifact@v4
