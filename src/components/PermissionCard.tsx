@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { useState } from "react";
 import type { PermissionState } from "../types";
 import { AlertIcon, CheckIcon, RefreshIcon, ShieldIcon, SpinnerIcon, WifiIcon } from "./Icons";
 
@@ -9,6 +10,7 @@ interface Props {
   onRefresh: () => void;
   onOpen: (kind: "accessibility" | "screen_recording") => void;
   onRequestScreen: () => void;
+  onReset: () => void;
 }
 
 function Status({ granted }: { granted: boolean }) {
@@ -26,8 +28,20 @@ export function PermissionCard({
   onRefresh,
   onOpen,
   onRequestScreen,
+  onReset,
 }: Props) {
+  const [confirmReset, setConfirmReset] = useState(false);
   const isMac = platform === "macos";
+
+  const handleReset = () => {
+    if (confirmReset) {
+      setConfirmReset(false);
+      onReset();
+      return;
+    }
+    setConfirmReset(true);
+    window.setTimeout(() => setConfirmReset(false), 5000);
+  };
 
   if (!isMac) {
     return (
@@ -131,6 +145,18 @@ export function PermissionCard({
           </div>
         </div>
       )}
+
+      <div className="permission-reset">
+        <span>
+          升级或重装后权限仍不生效？先清除本应用的旧授权记录，再到系统设置重新添加 Sys2Sys。
+        </span>
+        <button
+          className={`btn btn-sm ${confirmReset ? "btn-danger" : "btn-ghost"}`}
+          onClick={handleReset}
+        >
+          {confirmReset ? "确认清除" : "重置权限"}
+        </button>
+      </div>
     </section>
   );
 }

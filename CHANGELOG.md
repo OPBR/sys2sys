@@ -2,6 +2,13 @@
 
 All notable changes to Sys2Sys are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] — 2026-12-15
+
+### Added
+
+- macOS **Reset permissions** button in the host permission card. It clears this app's stale Screen Recording and Accessibility TCC records so a new grant can be added after an update or reinstall.
+- Documentation for re-authorizing ad-hoc macOS builds after updates, including the free-distribution trade-offs without an Apple Developer ID.
+
 ## [0.1.3] — 2026-12-14
 
 ### Fixed

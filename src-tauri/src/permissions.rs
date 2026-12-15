@@ -60,6 +60,21 @@ mod platform {
     pub fn request_screen_access() -> bool {
         unsafe { CGRequestScreenCaptureAccess() }
     }
+
+    /// Clears this app's Screen Recording and Accessibility decisions so a
+    /// stale code requirement from an ad-hoc build cannot mask a new grant.
+    pub fn reset(identifier: &str) -> Result<()> {
+        for service in ["ScreenCapture", "Accessibility"] {
+            let status = Command::new("/usr/bin/tccutil")
+                .args(["reset", service, identifier])
+                .status()
+                .map_err(|err| anyhow!("无法执行 tccutil：{err}"))?;
+            if !status.success() {
+                return Err(anyhow!("重置 {service} 权限失败"));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -82,6 +97,10 @@ mod platform {
     pub fn request_screen_access() -> bool {
         true
     }
+
+    pub fn reset(_identifier: &str) -> Result<()> {
+        Ok(())
+    }
 }
 
 pub fn current() -> PermissionState {
@@ -94,4 +113,8 @@ pub fn open_settings(kind: &str) -> Result<()> {
 
 pub fn request_screen_access() -> bool {
     platform::request_screen_access()
+}
+
+pub fn reset(identifier: &str) -> Result<()> {
+    platform::reset(identifier)
 }

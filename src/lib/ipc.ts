@@ -27,6 +27,7 @@ export const api = {
   openPermissionSettings: (kind: "accessibility" | "screen_recording") =>
     invoke<void>("open_permission_settings", { kind }),
   requestScreenPermission: () => invoke<boolean>("request_screen_permission"),
+  resetPermissions: () => invoke<void>("reset_permissions"),
 
   getHostStatus: () => invoke<HostStatus>("get_host_status"),
   startHost: () => invoke<HostStatus>("start_host"),

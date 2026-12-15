@@ -27,7 +27,7 @@ No cloud, no accounts, no port forwarding. Put both machines on the same network
 > **Use Sys2Sys only on devices you own or are explicitly authorized to control.** It is remote-control software. Do not use it for covert monitoring or unauthorized access. The host must start sharing locally, and the PIN is displayed on the host screen.
 
 > [!WARNING]
-> Sys2Sys is **0.1.3 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
+> Sys2Sys is **0.1.4 alpha**. The protocol and APIs may change, and the code has not received an independent security audit.
 
 ## Features
 
@@ -85,7 +85,11 @@ Build installers with `pnpm tauri:build`. Tauri does not cross-compile; build Wi
 
 ### macOS host permissions
 
-Grant **Accessibility** and **Screen Recording** in System Settings → Privacy & Security, then fully quit and reopen Sys2Sys. In development, macOS may attribute permissions to Terminal/iTerm; authorizing a built `.app` gives more stable TCC identity. On Windows, allow Sys2Sys through the firewall for private networks.
+Grant **Accessibility** and **Screen Recording** in System Settings → Privacy & Security, then fully quit and reopen Sys2Sys. In development, macOS may attribute permissions to Terminal/iTerm; authorizing a built `.app` gives more stable TCC identity.
+
+> **Permission still fails after an update/reinstall?** Builds without an Apple Developer ID use ad-hoc signing, so macOS may keep matching the old code signature after an update. Open **Host → macOS permissions**, click **Reset permissions**, then remove the old Sys2Sys entry with `−` in System Settings → Privacy & Security → Screen Recording / Accessibility, re-add the app, and restart it. Unsigned builds need right-click → Open on first launch and re-authorization after each update. Stable permissions across updates require a paid Developer ID signature and notarization.
+
+On Windows, allow Sys2Sys through the firewall for private networks.
 
 ## Usage
 

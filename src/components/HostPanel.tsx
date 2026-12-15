@@ -42,6 +42,7 @@ interface Props {
   onRefreshPermissions: () => void;
   onOpenPermission: (kind: "accessibility" | "screen_recording") => void;
   onRequestScreenPermission: () => void;
+  onResetPermissions: () => void;
   onRefreshMonitors: () => void;
   onNotice: (level: "info" | "warning" | "error", message: string) => void;
 }
@@ -60,6 +61,7 @@ export function HostPanel({
   onRefreshPermissions,
   onOpenPermission,
   onRequestScreenPermission,
+  onResetPermissions,
   onRefreshMonitors,
   onNotice,
 }: Props) {
@@ -112,6 +114,7 @@ export function HostPanel({
         onRefresh={onRefreshPermissions}
         onOpen={onOpenPermission}
         onRequestScreen={onRequestScreenPermission}
+        onReset={onResetPermissions}
       />
 
       <div className="host-grid">

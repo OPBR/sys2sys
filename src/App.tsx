@@ -387,6 +387,16 @@ export default function App() {
     }
   };
 
+  const resetPermissions = async () => {
+    try {
+      await api.resetPermissions();
+      await refreshPermissions();
+      pushNotice("warning", "已清除旧权限记录，请在系统设置中重新添加 Sys2Sys，然后重启应用");
+    } catch (err) {
+      pushNotice("error", `重置权限失败：${errorText(err)}`);
+    }
+  };
+
   const refreshMonitors = async () => {
     try {
       setMonitors(await api.listMonitors());
@@ -534,6 +544,7 @@ export default function App() {
               onRefreshPermissions={() => void refreshPermissions()}
               onOpenPermission={(kind) => void openPermission(kind)}
               onRequestScreenPermission={() => void requestScreenPermission()}
+              onResetPermissions={() => void resetPermissions()}
               onRefreshMonitors={() => void refreshMonitors()}
               onNotice={pushNotice}
             />

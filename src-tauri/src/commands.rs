@@ -87,6 +87,11 @@ pub fn request_screen_permission() -> bool {
 }
 
 #[tauri::command]
+pub fn reset_permissions(app: AppHandle) -> Result<(), String> {
+    permissions::reset(&app.config().identifier).map_err(|err| err.to_string())
+}
+
+#[tauri::command]
 pub fn get_host_status(state: State<'_, AppState>) -> HostStatus {
     let running = state.host.lock().as_ref().map(|host| host.status());
     if let Some(status) = running {

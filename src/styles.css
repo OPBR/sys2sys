@@ -1074,6 +1074,23 @@ input[type="range"]::-webkit-slider-thumb {
   border-top: 0;
 }
 
+.permission-reset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.permission-reset .btn {
+  flex: 0 0 auto;
+}
+
 .permission-icon {
   width: 30px;
   height: 30px;

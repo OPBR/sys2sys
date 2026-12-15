@@ -46,6 +46,7 @@ pub fn run() {
             commands::check_permissions,
             commands::open_permission_settings,
             commands::request_screen_permission,
+            commands::reset_permissions,
             commands::get_host_status,
             commands::start_host,
             commands::stop_host,
