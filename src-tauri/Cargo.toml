@@ -1,13 +1,13 @@
 [package]
 name = "sys2sys"
-version = "0.1.5"
+version = "0.1.6"
 description = "LAN remote control between Windows and macOS"
 authors = ["Sys2Sys contributors"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OPBR/sys2sys"
 homepage = "https://sys2sys.opbr.xyz"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.87.0"
 
 [lib]
 name = "sys2sys_lib"
@@ -35,6 +35,7 @@ chacha20poly1305 = "0.10"
 enigo = "0.3"
 xcap = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
+fast_image_resize = "6.2"
 mdns-sd = "0.12"
 hostname = "0.4"
 if-addrs = "0.13"

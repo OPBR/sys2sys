@@ -8,7 +8,7 @@ Sys2Sys 由同一个桌面应用同时提供“被控端”和“控制端”两
 | ------- | ----------------------------------------- |
 | Node.js | 20.19+ 或 22.12+（推荐 Node 24）          |
 | pnpm    | 12+，由 `packageManager` 固定版本         |
-| Rust    | stable，1.77.2+                           |
+| Rust    | stable，1.87.0+                           |
 | macOS   | 11.0+，Xcode Command Line Tools           |
 | Windows | Windows 10/11，MSVC Build Tools，WebView2 |
 | 网络    | 两台设备在同一子网；允许局域网互访        |

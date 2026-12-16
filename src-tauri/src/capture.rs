@@ -5,8 +5,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
+use fast_image_resize::images::{Image as ResizeImage, ImageRef};
+use fast_image_resize::{FilterType as ResizeFilter, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use image::codecs::jpeg::JpegEncoder;
-use image::imageops::FilterType;
 use image::{DynamicImage, ExtendedColorType};
 use parking_lot::RwLock;
 use serde::Serialize;
@@ -117,6 +118,7 @@ pub fn run_capture<F>(
     let mut current: Option<(u32, Monitor)> = None;
     let mut cached_for: Option<Option<u32>> = None;
     let mut last_error: Option<String> = None;
+    let mut resizer = Resizer::new();
 
     while !stop.load(Ordering::SeqCst) {
         let started = Instant::now();
@@ -194,21 +196,52 @@ pub fn run_capture<F>(
             (source_width, source_height)
         };
 
-        let rgba = if (out_width, out_height) != (source_width, source_height) {
-            image::imageops::resize(&image, out_width, out_height, FilterType::Lanczos3)
-        } else {
-            image
-        };
-        let rgb = DynamicImage::ImageRgba8(rgba).to_rgb8();
+        let encode_result: Result<(Vec<u8>, u32, u32)> = (|| {
+            let source_rgb = DynamicImage::ImageRgba8(image).to_rgb8();
+            let mut bytes = Vec::with_capacity(96 * 1024);
+            let mut encoder =
+                JpegEncoder::new_with_quality(&mut bytes, cfg.jpeg_quality.clamp(30, 90));
 
-        let mut bytes = Vec::with_capacity(96 * 1024);
-        let mut encoder = JpegEncoder::new_with_quality(&mut bytes, cfg.jpeg_quality.clamp(30, 90));
-        if let Err(err) =
-            encoder.encode(rgb.as_raw(), out_width, out_height, ExtendedColorType::Rgb8)
-        {
-            log::warn!("JPEG encoding failed: {err}");
-            continue;
-        }
+            if (out_width, out_height) != (source_width, source_height) {
+                // `image`'s Lanczos3 is scalar and takes >100 ms for a 2560px
+                // Retina frame on an M1. fast_image_resize uses SIMD and runs
+                // the same filter an order of magnitude faster.
+                let src_view = ImageRef::new(
+                    source_width,
+                    source_height,
+                    source_rgb.as_raw(),
+                    PixelType::U8x3,
+                )
+                .map_err(|err| anyhow!("无法准备缩放源：{err}"))?;
+                let mut dst = ResizeImage::new(out_width, out_height, PixelType::U8x3);
+                resizer
+                    .resize(
+                        &src_view,
+                        &mut dst,
+                        &ResizeOptions::new()
+                            .resize_alg(ResizeAlg::Convolution(ResizeFilter::Lanczos3)),
+                    )
+                    .map_err(|err| anyhow!("缩放失败：{err}"))?;
+                encoder.encode(dst.buffer(), out_width, out_height, ExtendedColorType::Rgb8)?;
+            } else {
+                encoder.encode(
+                    source_rgb.as_raw(),
+                    source_width,
+                    source_height,
+                    ExtendedColorType::Rgb8,
+                )?;
+            }
+
+            Ok((bytes, out_width, out_height))
+        })();
+
+        let (bytes, out_width, out_height) = match encode_result {
+            Ok(value) => value,
+            Err(err) => {
+                log::warn!("JPEG encoding failed: {err}");
+                continue;
+            }
+        };
 
         on_frame(EncodedFrame {
             bytes,

@@ -2,6 +2,16 @@
 
 All notable changes to Sys2Sys are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.6] — 2026-12-16
+
+### Fixed
+
+- Screen scaling during capture now uses `fast_image_resize` (SIMD) with the same Lanczos3 filter instead of `image`'s scalar implementation. On a 2560×1600 Retina display, resizing a frame to 1920×1200 dropped from ~120 ms to ~18 ms in a local benchmark, so the host can sustain the configured frame rate instead of stalling every frame and burning a CPU core.
+
+### Changed
+
+- Minimum supported Rust version raised to 1.87.0 for `fast_image_resize`.
+
 ## [0.1.5] — 2026-12-15
 
 ### Fixed

@@ -27,7 +27,7 @@
 > **仅用于你拥有或获得明确授权的设备。** Sys2Sys 是远程控制软件。请勿用于隐蔽监控、未授权访问或任何违法用途。被控端必须由本机用户主动开启共享，PIN 会显示在被控端屏幕上。
 
 > [!WARNING]
-> 当前为 **0.1.5 alpha**。协议与 API 可能变化；尚未经过第三方安全审计。请先在非关键设备上验证，再用于重要工作环境。
+> 当前为 **0.1.6 alpha**。协议与 API 可能变化；尚未经过第三方安全审计。请先在非关键设备上验证，再用于重要工作环境。
 
 ## 特性
 
@@ -72,7 +72,7 @@
 | --- | --- |
 | Node.js | 20.19+ 或 22.12+（推荐 24） |
 | pnpm | 12+（`corepack enable`） |
-| Rust | stable，1.77.2+ |
+| Rust | stable，1.87.0+ |
 | macOS | 11.0+，Xcode Command Line Tools |
 | Windows | Windows 10/11，MSVC Build Tools，WebView2 |
 
